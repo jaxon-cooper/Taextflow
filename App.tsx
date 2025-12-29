@@ -1135,11 +1135,31 @@ export default function App() {
   };
 
   // Get assigned numbers for dropdown
-  const myNumbers = useMemo(() => {
-      if(!user) return [];
-      if(user.role === Role.ADMIN) return store.numbers; // Admins see all for context usually, or just unassigned? Let's say all.
-      return store.numbers.filter(n => n.assignedToMemberId === user.id);
-  }, [user, view]); // Re-calc on view change to refresh
+  const [myNumbers, setMyNumbers] = React.useState<TwilioNumber[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setMyNumbers([]);
+      return;
+    }
+
+    const fetchNumbers = async () => {
+      try {
+        const nums = await api.getNumbers();
+        if (user.role === Role.MEMBER) {
+          setMyNumbers(nums.filter(n => n.assignedToMemberId === user.id));
+        } else {
+          setMyNumbers(nums);
+        }
+      } catch (err) {
+        console.error('Failed to load numbers');
+      }
+    };
+
+    fetchNumbers();
+    const interval = setInterval(fetchNumbers, 10000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   if (!user) {
     return <LandingPage onLogin={handleLogin} onSignup={handleSignup} />;
