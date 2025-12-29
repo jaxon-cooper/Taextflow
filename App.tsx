@@ -76,17 +76,29 @@ const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color
 // --- View Components ---
 
 // 1. Landing Page
-const LandingPage = ({ onLogin, onSignup }: { onLogin: (e: string) => void, onSignup: (n: string, e: string) => void }) => {
+const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSignup: (u: User) => void }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLogin) {
-      onLogin(email);
-    } else {
-      onSignup(name, email);
+    setError('');
+    setIsLoading(true);
+    try {
+      if (isLogin) {
+        const user = await api.login(email);
+        onLogin(user as any);
+      } else {
+        const user = await api.signup(name, email);
+        onSignup(user as any);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Authentication failed');
+    } finally {
+      setIsLoading(false);
     }
   };
 
