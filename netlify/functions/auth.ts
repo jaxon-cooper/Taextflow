@@ -1,8 +1,7 @@
 import { getDatabase } from '../lib/db';
 import { successResponse, errorResponse, corsResponse, generateId, hashPassword, verifyPassword, getAuthToken } from '../lib/utils';
 
-export default async (req: any, context: any) => {
-  const event = req;
+export default async (event: any, context: any) => {
   // Handle CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return corsResponse();
