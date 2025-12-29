@@ -1,9 +1,8 @@
-import { Handler, HandlerContext } from '@netlify/functions';
 import { getDatabase } from '../lib/db';
 import { successResponse, errorResponse, corsResponse, generateId } from '../lib/utils';
 import { ObjectId } from 'mongodb';
 
-export const handler: Handler = async (event: any, context: HandlerContext) => {
+export default async (event: any, context: any) => {
   if (event.httpMethod === 'OPTIONS') {
     return corsResponse();
   }
