@@ -869,22 +869,28 @@ const TeamManagementView = ({ user }: { user: User }) => {
         <div className="lg:col-span-1">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 sticky top-24">
             <h3 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2"><UserIcon size={20} /> Add New Member</h3>
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+                <AlertCircle size={16} />
+                {error}
+              </div>
+            )}
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
                 <label className="text-sm font-semibold text-slate-600">Full Name</label>
-                <input required value={newName} onChange={e => setNewName(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="e.g. Jane Doe" />
+                <input required value={newName} onChange={e => setNewName(e.target.value)} disabled={isLoading} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none disabled:opacity-50 disabled:cursor-not-allowed" placeholder="e.g. Jane Doe" />
               </div>
               <div>
                 <label className="text-sm font-semibold text-slate-600">Email Address</label>
-                <input required type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="jane@company.com" />
+                <input required type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} disabled={isLoading} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none disabled:opacity-50 disabled:cursor-not-allowed" placeholder="jane@company.com" />
               </div>
               <div>
                 <label className="text-sm font-semibold text-slate-600">Default Password</label>
                 <input disabled value="Member123!" className="w-full mt-1 px-4 py-2 border rounded-lg bg-slate-50 text-slate-500" />
                 <p className="text-xs text-slate-400 mt-1">Members can change this later.</p>
               </div>
-              <button type="submit" className="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition shadow-lg shadow-brand-500/30">
-                Create Account
+              <button type="submit" disabled={isLoading} className="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
+                {isLoading ? 'Creating...' : 'Create Account'}
               </button>
             </form>
           </div>
