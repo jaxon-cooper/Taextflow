@@ -642,18 +642,36 @@ const ConversationView = ({ user }: { user: User }) => {
 const BuyNumbersView = ({ user }: { user: User }) => {
   const [available, setAvailable] = useState<TwilioNumber[]>([]);
   const [msg, setMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    setAvailable(store.getAvailableNumbers());
+    const fetchAvailable = async () => {
+      try {
+        const nums = await api.getAvailableNumbers();
+        setAvailable(nums);
+      } catch (err) {
+        console.error('Failed to load available numbers');
+      }
+    };
+    fetchAvailable();
   }, []);
 
-  const handleBuy = (id: string) => {
-    if (store.buyNumber(id, user.id)) {
+  const handleBuy = async (id: string) => {
+    try {
+      setIsLoading(true);
+      await api.buyNumber(id);
       setMsg('Number purchased successfully!');
-      setAvailable(store.getAvailableNumbers());
+
+      // Refresh available numbers
+      const nums = await api.getAvailableNumbers();
+      setAvailable(nums);
+
       setTimeout(() => setMsg(''), 3000);
-    } else {
-      alert("Insufficient funds in wallet.");
+    } catch (err: any) {
+      setMsg(err.message || "Failed to purchase number");
+      setTimeout(() => setMsg(''), 3000);
+    } finally {
+      setIsLoading(false);
     }
   };
 
