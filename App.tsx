@@ -926,21 +926,48 @@ const TeamManagementView = ({ user }: { user: User }) => {
 const WalletView = ({ user }: { user: User }) => {
   const [txs, setTxs] = useState<Transaction[]>([]);
   const [balance, setBalance] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const update = () => {
-      setTxs(store.getTransactions());
-      const u = store.users.find(u => u.id === user.id);
-      if(u) setBalance(u.walletBalance || 0);
+    const update = async () => {
+      try {
+        setIsLoading(true);
+        const [balanceData, transactions] = await Promise.all([
+          api.getBalance(),
+          api.getTransactions()
+        ]);
+        setBalance(balanceData.balance);
+        setTxs(transactions);
+      } catch (err) {
+        console.error('Failed to load wallet data');
+      } finally {
+        setIsLoading(false);
+      }
     };
     update();
-    const sub = store.subscribe(update);
-    return sub;
-  }, [user]);
+    const interval = setInterval(update, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleDeposit = () => {
-    store.deposit(user.id, 50); // Mock deposit
-    alert("Deposited $50 successfully!");
+  const handleDeposit = async () => {
+    try {
+      setIsLoading(true);
+      await api.deposit(50);
+
+      // Refresh balance and transactions
+      const [balanceData, transactions] = await Promise.all([
+        api.getBalance(),
+        api.getTransactions()
+      ]);
+      setBalance(balanceData.balance);
+      setTxs(transactions);
+
+      alert("Deposited $50 successfully!");
+    } catch (err: any) {
+      alert(err.message || "Failed to deposit funds");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
