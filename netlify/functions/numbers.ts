@@ -11,7 +11,7 @@ const AVAILABLE_NUMBERS = [
   { id: 'n6', phoneNumber: '+15550199999', friendlyName: '(555) 019-9999', cost: 5.00, region: 'US' },
 ];
 
-export const handler: Handler = async (event: any, context: HandlerContext) => {
+export default async (event: any, context: any) => {
   if (event.httpMethod === 'OPTIONS') {
     return corsResponse();
   }
