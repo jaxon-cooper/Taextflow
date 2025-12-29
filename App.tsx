@@ -983,8 +983,8 @@ const WalletView = ({ user }: { user: User }) => {
           </div>
           <p className="text-slate-400 text-sm mb-1">Available Balance</p>
           <h3 className="text-4xl font-bold mb-6">${balance.toFixed(2)}</h3>
-          <button onClick={handleDeposit} className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/20">
-            Add Funds (+$50)
+          <button onClick={handleDeposit} disabled={isLoading} className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
+            {isLoading ? 'Processing...' : 'Add Funds (+$50)'}
           </button>
         </div>
 
