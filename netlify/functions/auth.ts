@@ -1,18 +1,8 @@
-import { Handler, HandlerContext } from '@netlify/functions';
 import { getDatabase } from '../lib/db';
 import { successResponse, errorResponse, corsResponse, generateId, hashPassword, verifyPassword, getAuthToken } from '../lib/utils';
 
-interface LoginRequest {
-  email: string;
-}
-
-interface SignupRequest {
-  name: string;
-  email: string;
-  password?: string;
-}
-
-export const handler: Handler = async (event: any, context: HandlerContext) => {
+export default async (req: any, context: any) => {
+  const event = req;
   // Handle CORS preflight
   if (event.httpMethod === 'OPTIONS') {
     return corsResponse();
