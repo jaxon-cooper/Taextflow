@@ -696,11 +696,12 @@ const BuyNumbersView = ({ user }: { user: User }) => {
             <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
             <div className="flex items-center justify-between mt-auto">
                <span className="text-xl font-bold text-slate-800">${num.cost.toFixed(2)}<span className="text-sm font-normal text-slate-400">/mo</span></span>
-               <button 
+               <button
                  onClick={() => handleBuy(num.id)}
-                 className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition"
+                 disabled={isLoading}
+                 className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
                >
-                 Buy Now
+                 {isLoading ? 'Processing...' : 'Buy Now'}
                </button>
             </div>
           </div>
