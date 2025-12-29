@@ -1114,29 +1114,23 @@ export default function App() {
     // if(u) setUser(u);
   }, []);
 
-  const handleLogin = (email: string) => {
-    const u = store.login(email);
-    if (u) {
-      setUser(u);
-      // If member, redirect to conversation immediately
-      if (u.role === Role.MEMBER) {
-        setView('conversation');
-      } else {
-        setView('dashboard');
-      }
+  const handleLogin = (u: User) => {
+    setUser(u);
+    // If member, redirect to conversation immediately
+    if (u.role === Role.MEMBER) {
+      setView('conversation');
     } else {
-      alert("User not found. Try 'admin@textflow.com' or sign up.");
+      setView('dashboard');
     }
   };
 
-  const handleSignup = (name: string, email: string) => {
-    const u = store.signup(name, email);
+  const handleSignup = (u: User) => {
     setUser(u);
     setView('dashboard');
   };
 
   const handleLogout = () => {
-    store.logout();
+    api.clearAuth();
     setUser(null);
   };
 
