@@ -1,0 +1,201 @@
+import { User, Role, Contact, TwilioNumber, Message, Transaction } from './types';
+
+const API_BASE = '/.netlify/functions';
+let authToken = localStorage.getItem('authToken') || '';
+
+export const api = {
+  setAuthToken(token: string) {
+    authToken = token;
+    localStorage.setItem('authToken', token);
+  },
+
+  getAuthToken() {
+    return authToken;
+  },
+
+  clearAuth() {
+    authToken = '';
+    localStorage.removeItem('authToken');
+  },
+
+  async makeRequest<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    };
+
+    if (authToken) {
+      headers['Authorization'] = `Bearer ${authToken}`;
+      headers['x-user-id'] = this.getUserId();
+    }
+
+    try {
+      const response = await fetch(`${API_BASE}${endpoint}`, {
+        ...options,
+        headers,
+      });
+
+      if (!response.ok) {
+        if (response.status === 401) {
+          this.clearAuth();
+          window.location.href = '/';
+        }
+        throw new Error(`API Error: ${response.status}`);
+      }
+
+      const data = await response.json();
+      if (!data.success) {
+        throw new Error(data.error || 'API Error');
+      }
+
+      return data.data;
+    } catch (error) {
+      console.error('API request failed:', error);
+      throw error;
+    }
+  },
+
+  getUserId(): string {
+    if (!authToken) return '';
+    try {
+      const decoded = Buffer.from(authToken.split('.')[0] || '', 'base64').toString();
+      return decoded.split(':')[0];
+    } catch {
+      return '';
+    }
+  },
+
+  // Auth endpoints
+  async login(email: string): Promise<User & { token: string }> {
+    const user = await this.makeRequest<User & { token: string }>('/auth', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'login', email }),
+    });
+
+    if (user.token) {
+      this.setAuthToken(user.token);
+    }
+
+    return user;
+  },
+
+  async signup(
+    name: string,
+    email: string,
+    password: string = 'Member123!'
+  ): Promise<User & { token: string }> {
+    const user = await this.makeRequest<User & { token: string }>('/auth', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'signup', name, email, password }),
+    });
+
+    if (user.token) {
+      this.setAuthToken(user.token);
+    }
+
+    return user;
+  },
+
+  // Contacts endpoints
+  async getContacts(): Promise<Contact[]> {
+    return this.makeRequest('/contacts');
+  },
+
+  async createContact(phoneNumber: string, name?: string): Promise<Contact> {
+    return this.makeRequest('/contacts', {
+      method: 'POST',
+      body: JSON.stringify({ phoneNumber, name }),
+    });
+  },
+
+  async updateContact(
+    contactId: string,
+    updates: Partial<Contact>
+  ): Promise<Contact> {
+    return this.makeRequest(`/contacts/${contactId}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
+  },
+
+  async deleteContact(contactId: string): Promise<{ id: string }> {
+    return this.makeRequest(`/contacts/${contactId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Messages endpoints
+  async getMessages(contactId: string): Promise<Message[]> {
+    return this.makeRequest(`/messages?contactId=${contactId}`);
+  },
+
+  async sendMessage(contactId: string, body: string): Promise<Message> {
+    return this.makeRequest('/messages', {
+      method: 'POST',
+      body: JSON.stringify({ contactId, body }),
+    });
+  },
+
+  // Numbers endpoints
+  async getNumbers(): Promise<TwilioNumber[]> {
+    return this.makeRequest('/numbers');
+  },
+
+  async getAvailableNumbers(): Promise<TwilioNumber[]> {
+    return this.makeRequest('/numbers?available=true');
+  },
+
+  async buyNumber(numberId: string): Promise<TwilioNumber> {
+    return this.makeRequest('/numbers', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'buy', numberId }),
+    });
+  },
+
+  async assignNumber(
+    numberId: string,
+    memberId: string | null
+  ): Promise<{ id: string }> {
+    return this.makeRequest(`/numbers/${numberId}`, {
+      method: 'PUT',
+      body: JSON.stringify({ memberId }),
+    });
+  },
+
+  // Team endpoints
+  async getTeamMembers(): Promise<User[]> {
+    return this.makeRequest('/team');
+  },
+
+  async createTeamMember(name: string, email: string): Promise<User> {
+    return this.makeRequest('/team', {
+      method: 'POST',
+      body: JSON.stringify({ name, email }),
+    });
+  },
+
+  async deleteTeamMember(memberId: string): Promise<{ id: string }> {
+    return this.makeRequest(`/team/${memberId}`, {
+      method: 'DELETE',
+    });
+  },
+
+  // Wallet endpoints
+  async getBalance(): Promise<{ balance: number }> {
+    return this.makeRequest('/wallet?balance=true');
+  },
+
+  async getTransactions(): Promise<Transaction[]> {
+    return this.makeRequest('/wallet');
+  },
+
+  async deposit(amount: number): Promise<Transaction> {
+    return this.makeRequest('/wallet', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'deposit', amount }),
+    });
+  },
+};
