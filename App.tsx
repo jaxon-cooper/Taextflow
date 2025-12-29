@@ -1,0 +1,1096 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { 
+  LayoutDashboard, 
+  MessageSquare, 
+  ShoppingCart, 
+  Phone, 
+  Users, 
+  Wallet, 
+  Settings, 
+  Menu, 
+  X, 
+  LogOut,
+  Send,
+  MoreVertical,
+  Search,
+  Plus,
+  Pin,
+  Trash2,
+  FolderOpen,
+  ArrowRight,
+  Check,
+  Bell,
+  CreditCard,
+  User as UserIcon,
+  Shield,
+  Briefcase,
+  Edit2,
+  ChevronDown,
+  Filter,
+  DollarSign,
+  Activity,
+  Smartphone,
+  BriefcaseBusiness,
+  Lock
+} from 'lucide-react';
+import { 
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
+  ResponsiveContainer, BarChart, Bar, AreaChart, Area 
+} from 'recharts';
+import { store } from './store';
+import { User, Role, Contact, TwilioNumber, Message, Transaction } from './types';
+
+// --- Helper Components ---
+
+const Modal = ({ isOpen, onClose, title, children }: { isOpen: boolean; onClose: () => void; title: string; children?: React.ReactNode }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 text-lg">{title}</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full transition text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+        <div className="p-6">{children}</div>
+      </div>
+    </div>
+  );
+};
+
+const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color?: 'blue' | 'green' | 'red' | 'yellow' | 'purple' }) => {
+  const colors = {
+    blue: 'bg-blue-100 text-blue-700',
+    green: 'bg-emerald-100 text-emerald-700',
+    red: 'bg-red-100 text-red-700',
+    yellow: 'bg-amber-100 text-amber-700',
+    purple: 'bg-purple-100 text-purple-700',
+  };
+  return (
+    <span className={`px-2 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${colors[color]}`}>
+      {children}
+    </span>
+  );
+};
+
+// --- View Components ---
+
+// 1. Landing Page
+const LandingPage = ({ onLogin, onSignup }: { onLogin: (e: string) => void, onSignup: (n: string, e: string) => void }) => {
+  const [isLogin, setIsLogin] = useState(true);
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLogin) {
+      onLogin(email);
+    } else {
+      onSignup(name, email);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
+      {/* Navbar */}
+      <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <div className="flex items-center gap-2">
+          <div className="w-10 h-10 bg-gradient-to-br from-brand-500 to-brand-600 rounded-xl flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-brand-500/30">
+            <MessageSquare size={20} fill="currentColor" />
+          </div>
+          <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-blue-600">TextFlow</span>
+        </div>
+        <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+          <button className="hover:text-brand-600 transition">Features</button>
+          <button className="hover:text-brand-600 transition">Pricing</button>
+          <button onClick={() => alert("Privacy Policy: Your data is encrypted.")} className="hover:text-brand-600 transition">Privacy Policy</button>
+          <button onClick={() => alert("Terms: Standard SaaS terms apply.")} className="hover:text-brand-600 transition">Terms & Conditions</button>
+        </div>
+        <button 
+          onClick={() => document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' })}
+          className="px-6 py-2.5 bg-brand-600 text-white rounded-full font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5"
+        >
+          Login
+        </button>
+      </nav>
+
+      {/* Hero */}
+      <header className="relative pt-20 pb-32 overflow-hidden">
+        <div className="container mx-auto px-6 relative z-10 text-center">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-700 font-medium text-sm mb-8 animate-in slide-in-from-bottom-4 duration-700">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
+            </span>
+            New: Twilio Integration Live
+          </div>
+          <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 leading-tight max-w-4xl mx-auto">
+            Connect with customers <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-blue-600">instantly.</span>
+          </h1>
+          <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+            The all-in-one SMS marketing and team management platform. Assign numbers, track conversions, and chat in real-time.
+          </p>
+          
+          {/* Auth Card */}
+          <div id="auth-section" className="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transform transition hover:scale-[1.01] duration-300">
+            <div className="flex gap-4 mb-6 p-1 bg-slate-100 rounded-lg">
+              <button 
+                onClick={() => setIsLogin(true)}
+                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                Login
+              </button>
+              <button 
+                onClick={() => setIsLogin(false)}
+                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${!isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              >
+                Sign Up
+              </button>
+            </div>
+            <form onSubmit={handleSubmit} className="space-y-4 text-left">
+              {!isLogin && (
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+                  <input required type="text" value={name} onChange={e => setName(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="John Doe" />
+                </div>
+              )}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+                <input required type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="you@company.com" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+                <input required type="password" className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="••••••••" />
+              </div>
+              <button type="submit" className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2">
+                {isLogin ? 'Access Dashboard' : 'Create Admin Account'} <ArrowRight size={18} />
+              </button>
+            </form>
+          </div>
+        </div>
+      </header>
+    </div>
+  );
+};
+
+// 2. Dashboard View
+const DashboardView = ({ user }: { user: User }) => {
+  const data = [
+    { name: 'Mon', msg: 400, sales: 240 },
+    { name: 'Tue', msg: 300, sales: 139 },
+    { name: 'Wed', msg: 200, sales: 980 },
+    { name: 'Thu', msg: 278, sales: 390 },
+    { name: 'Fri', msg: 189, sales: 480 },
+    { name: 'Sat', msg: 239, sales: 380 },
+    { name: 'Sun', msg: 349, sales: 430 },
+  ];
+
+  return (
+    <div className="p-6 md:p-10 space-y-8 animate-in fade-in duration-500">
+      <div className="flex justify-between items-end">
+        <div>
+          <h2 className="text-3xl font-bold text-slate-800">Dashboard Overview</h2>
+          <p className="text-slate-500 mt-2">Welcome back, {user.name}. Here's what's happening today.</p>
+        </div>
+        <div className="hidden md:flex gap-3">
+          <div className="px-4 py-2 bg-white rounded-lg shadow-sm border border-slate-200 text-sm font-medium text-slate-600 flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span> System Operational
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {[
+          { label: 'Total Messages', value: '12,345', sub: '+12% from last week', icon: MessageSquare, color: 'text-blue-600', bg: 'bg-blue-50' },
+          { label: 'Active Contacts', value: '1,234', sub: '+5% new leads', icon: Users, color: 'text-purple-600', bg: 'bg-purple-50' },
+          { label: 'Total Revenue', value: '$34,500', sub: '+18% growth', icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'Team Efficiency', value: '94%', sub: 'Response time < 2m', icon: Activity, color: 'text-orange-600', bg: 'bg-orange-50' },
+        ].map((stat, i) => (
+          <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
+            <div className="flex justify-between items-start mb-4">
+              <div className={`p-3 rounded-xl ${stat.bg}`}>
+                <stat.icon className={stat.color} size={24} />
+              </div>
+              <span className={`text-xs font-bold px-2 py-1 rounded-full ${stat.sub.includes('+') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                {stat.sub.split(' ')[0]}
+              </span>
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800">{stat.value}</h3>
+            <p className="text-sm text-slate-500">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+          <h3 className="text-lg font-bold text-slate-800 mb-6">Message Analytics</h3>
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data}>
+                <defs>
+                  <linearGradient id="colorMsg" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.1}/>
+                    <stop offset="95%" stopColor="#14b8a6" stopOpacity={0}/>
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8'}} />
+                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8'}} />
+                <RechartsTooltip 
+                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}} 
+                />
+                <Area type="monotone" dataKey="msg" stroke="#14b8a6" strokeWidth={3} fillOpacity={1} fill="url(#colorMsg)" />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+          <h3 className="text-lg font-bold text-slate-800 mb-6">Team Activity</h3>
+          <div className="space-y-4">
+            {['Sarah Sales', 'Mike Support', 'Jessica Lead'].map((name, i) => (
+              <div key={i} className="flex items-center gap-4 p-3 hover:bg-slate-50 rounded-xl transition cursor-pointer">
+                <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden">
+                  <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`} alt={name} />
+                </div>
+                <div className="flex-1">
+                  <h4 className="font-semibold text-sm text-slate-800">{name}</h4>
+                  <p className="text-xs text-slate-500">Active 5m ago</p>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-bold text-slate-800">{120 - i * 15}</div>
+                  <div className="text-[10px] text-slate-400">Msgs</div>
+                </div>
+              </div>
+            ))}
+            <button className="w-full py-2 mt-4 text-sm font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition">
+              View All Members
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 3. Conversation View (WhatsApp Style)
+const ConversationView = ({ user }: { user: User }) => {
+  const [activeTab, setActiveTab] = useState<'all' | 'sales'>('all');
+  const [selectedContactId, setSelectedContactId] = useState<string | null>(null);
+  const [messageInput, setMessageInput] = useState('');
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isAddContactOpen, setIsAddContactOpen] = useState(false);
+  const [newContactPhone, setNewContactPhone] = useState('');
+  const [newContactName, setNewContactName] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Poll for data updates
+  useEffect(() => {
+    const updateData = () => {
+      let allContacts = store.getContacts(user.role === Role.ADMIN ? user.id : user.adminId!);
+      if (activeTab === 'sales') {
+        allContacts = allContacts.filter(c => c.folder === 'sales');
+      }
+      if (searchQuery) {
+        allContacts = allContacts.filter(c => 
+          c.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
+          c.phoneNumber.includes(searchQuery)
+        );
+      }
+      // Sort pinned first
+      allContacts.sort((a, b) => (b.isPinned === a.isPinned) ? 0 : b.isPinned ? 1 : -1);
+      
+      setContacts([...allContacts]);
+      
+      if (selectedContactId) {
+        setMessages([...store.getMessages(selectedContactId)]);
+        store.markRead(selectedContactId);
+      }
+    };
+
+    updateData();
+    const unsubscribe = store.subscribe(updateData);
+    const interval = setInterval(updateData, 2000); // Poll for "real-time"
+    return () => {
+      unsubscribe();
+      clearInterval(interval);
+    };
+  }, [user, activeTab, selectedContactId, searchQuery]);
+
+  // Scroll to bottom
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedContactId || !messageInput.trim()) return;
+    store.sendMessage(selectedContactId, messageInput, user.id);
+    setMessageInput('');
+  };
+
+  const handleAddContact = () => {
+    if (newContactPhone) {
+      store.createContact(user.role === Role.ADMIN ? user.id : user.adminId!, newContactPhone, newContactName);
+      setIsAddContactOpen(false);
+      setNewContactPhone('');
+      setNewContactName('');
+    }
+  };
+
+  const updateContact = (contactId: string, updates: Partial<Contact>) => {
+    store.updateContact(contactId, updates);
+  };
+
+  const deleteContact = (id: string) => {
+    if(window.confirm("Are you sure you want to delete this conversation?")) {
+        store.deleteContact(id);
+        if(selectedContactId === id) setSelectedContactId(null);
+    }
+  }
+
+  const selectedContact = contacts.find(c => c.id === selectedContactId);
+
+  return (
+    <div className="flex h-[calc(100vh-80px)] bg-white overflow-hidden">
+      {/* Sidebar List */}
+      <div className="w-full md:w-96 flex flex-col border-r border-slate-200 bg-white">
+        {/* Header */}
+        <div className="p-4 bg-slate-50 border-b border-slate-200">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-xl font-bold text-slate-800">Chats</h2>
+            <div className="flex gap-2">
+              <button onClick={() => setIsAddContactOpen(true)} className="p-2 hover:bg-slate-200 rounded-full transition text-slate-600">
+                <Plus size={20} />
+              </button>
+            </div>
+          </div>
+          
+          {/* Search */}
+          <div className="relative mb-3">
+            <Search className="absolute left-3 top-2.5 text-slate-400" size={18} />
+            <input 
+              type="text" 
+              placeholder="Search or start new chat" 
+              className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-sm focus:outline-none focus:border-brand-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+
+          {/* Folder Tabs */}
+          <div className="flex gap-2">
+            <button 
+              onClick={() => setActiveTab('all')}
+              className={`flex-1 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition ${activeTab === 'all' ? 'bg-brand-100 text-brand-700' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+            >
+              All Chats
+            </button>
+            <button 
+              onClick={() => setActiveTab('sales')}
+              className={`flex-1 py-1.5 text-xs font-bold uppercase tracking-wider rounded-md transition ${activeTab === 'sales' ? 'bg-brand-100 text-brand-700' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+            >
+              Sales
+            </button>
+          </div>
+        </div>
+
+        {/* Contact List */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar">
+          {contacts.map(contact => (
+            <div 
+              key={contact.id}
+              onClick={() => setSelectedContactId(contact.id)}
+              className={`group relative flex items-center p-3 cursor-pointer hover:bg-slate-50 transition border-b border-slate-50 ${selectedContactId === contact.id ? 'bg-brand-50 hover:bg-brand-50' : ''}`}
+            >
+              {/* Avatar */}
+              <div className="relative w-12 h-12 rounded-full bg-slate-200 flex items-center justify-center text-slate-500 font-bold text-lg mr-3 shrink-0">
+                {contact.name ? contact.name.charAt(0).toUpperCase() : '#'}
+                {contact.isPinned && <div className="absolute -top-1 -right-1 bg-white rounded-full p-0.5 shadow-sm"><Pin size={12} className="text-brand-600 fill-brand-600" /></div>}
+              </div>
+              
+              {/* Info */}
+              <div className="flex-1 min-w-0">
+                <div className="flex justify-between items-baseline mb-1">
+                  <h3 className="font-semibold text-slate-800 truncate pr-2">{contact.name || contact.phoneNumber}</h3>
+                  <span className="text-xs text-slate-400 whitespace-nowrap">
+                    {new Date(contact.lastMessageTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                  </span>
+                </div>
+                <p className="text-sm text-slate-500 truncate flex items-center gap-1">
+                   {contact.lastMessagePreview}
+                </p>
+              </div>
+
+              {/* Unread Badge */}
+              {(contact.unreadCount || 0) > 0 && (
+                <div className="ml-2 w-5 h-5 bg-brand-500 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0">
+                  {contact.unreadCount}
+                </div>
+              )}
+
+              {/* Context Menu (Visible on Hover) */}
+              <div className="absolute right-2 top-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                 <div className="dropdown dropdown-end"> 
+                    <button onClick={(e) => {
+                        e.stopPropagation();
+                        // In a real app, this would trigger a dropdown menu component.
+                        // For this demo, we'll cycle through actions or implement a simple native confirm.
+                        const action = window.prompt("Actions: type 'pin', 'sales', 'general', 'rename', 'delete'");
+                        if(action === 'pin') updateContact(contact.id, { isPinned: !contact.isPinned });
+                        if(action === 'sales') updateContact(contact.id, { folder: 'sales' });
+                        if(action === 'general') updateContact(contact.id, { folder: 'general' });
+                        if(action === 'rename') {
+                            const newName = window.prompt("New Name:", contact.name);
+                            if(newName) updateContact(contact.id, { name: newName });
+                        }
+                        if(action === 'delete') deleteContact(contact.id);
+                    }} className="p-1.5 bg-white shadow-md rounded-full text-slate-400 hover:text-brand-600 border border-slate-100">
+                        <MoreVertical size={16} />
+                    </button>
+                 </div>
+              </div>
+            </div>
+          ))}
+          {contacts.length === 0 && (
+             <div className="p-8 text-center text-slate-400">
+                 <Users size={48} className="mx-auto mb-3 opacity-20" />
+                 <p>No conversations found.</p>
+             </div>
+          )}
+        </div>
+      </div>
+
+      {/* Chat Area */}
+      {selectedContact ? (
+        <div className="hidden md:flex flex-1 flex-col bg-[#e5ddd5]/30 relative">
+          {/* Chat Header */}
+          <div className="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center shadow-sm z-10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 font-bold">
+                 {selectedContact.name?.charAt(0) || '#'}
+              </div>
+              <div>
+                <h3 className="font-bold text-slate-800">{selectedContact.name || selectedContact.phoneNumber}</h3>
+                <p className="text-xs text-slate-500">{selectedContact.phoneNumber}</p>
+              </div>
+            </div>
+            <div className="flex gap-4 text-brand-600">
+               <Phone className="cursor-pointer hover:opacity-80" size={20} />
+               <Search className="cursor-pointer hover:opacity-80" size={20} />
+               <MoreVertical className="cursor-pointer hover:opacity-80" size={20} />
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto p-4 md:p-8 space-y-4 custom-scrollbar" style={{ backgroundImage: 'radial-gradient(#cbd5e1 1px, transparent 1px)', backgroundSize: '20px 20px' }}>
+            {messages.map((msg) => (
+              <div key={msg.id} className={`flex ${msg.direction === 'outbound' ? 'justify-end' : 'justify-start'}`}>
+                <div 
+                  className={`max-w-[70%] px-4 py-2 rounded-lg shadow-sm relative ${
+                    msg.direction === 'outbound' 
+                      ? 'bg-brand-500 text-white rounded-tr-none' 
+                      : 'bg-white text-slate-800 rounded-tl-none border border-slate-100'
+                  }`}
+                >
+                  <p className="text-sm leading-relaxed">{msg.body}</p>
+                  <div className={`text-[10px] mt-1 flex items-center justify-end gap-1 ${msg.direction === 'outbound' ? 'text-brand-100' : 'text-slate-400'}`}>
+                    {new Date(msg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                    {msg.direction === 'outbound' && (
+                        <Check size={12} className={msg.status === 'read' ? 'text-blue-300' : ''} />
+                    )}
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {/* Input Area */}
+          <div className="p-3 bg-white border-t border-slate-200">
+            <form onSubmit={handleSendMessage} className="flex gap-2 items-center">
+              <button type="button" className="p-2 text-slate-400 hover:text-brand-600 transition">
+                <Plus size={24} />
+              </button>
+              <input 
+                value={messageInput}
+                onChange={(e) => setMessageInput(e.target.value)}
+                className="flex-1 py-3 px-4 bg-slate-100 rounded-full focus:outline-none focus:ring-2 focus:ring-brand-500 transition"
+                placeholder="Type a message..."
+              />
+              <button type="submit" disabled={!messageInput.trim()} className="p-3 bg-brand-600 text-white rounded-full hover:bg-brand-700 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-brand-500/30">
+                <Send size={20} className={messageInput.trim() ? "translate-x-0.5" : ""} />
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : (
+        <div className="hidden md:flex flex-1 flex-col items-center justify-center bg-slate-50 border-l border-slate-200 text-slate-400">
+          <div className="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center mb-6 animate-pulse">
+            <MessageSquare size={40} className="text-slate-400" />
+          </div>
+          <h2 className="text-xl font-bold text-slate-600 mb-2">Welcome to TextFlow Chat</h2>
+          <p className="max-w-md text-center">Select a conversation from the sidebar to start messaging your customers in real-time.</p>
+          <div className="mt-8 flex gap-4 text-xs">
+            <span className="flex items-center gap-1"><Lock size={12}/> End-to-end encrypted</span>
+          </div>
+        </div>
+      )}
+
+      {/* Add Contact Modal */}
+      <Modal isOpen={isAddContactOpen} onClose={() => setIsAddContactOpen(false)} title="New Contact">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number (Required)</label>
+            <input 
+              value={newContactPhone}
+              onChange={(e) => setNewContactPhone(e.target.value)}
+              placeholder="+1 555 000 0000"
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Name (Optional)</label>
+            <input 
+              value={newContactName}
+              onChange={(e) => setNewContactName(e.target.value)}
+              placeholder="Alice Smith"
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+            />
+          </div>
+          <button 
+            onClick={handleAddContact}
+            disabled={!newContactPhone}
+            className="w-full py-2 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 disabled:opacity-50"
+          >
+            Save Contact
+          </button>
+        </div>
+      </Modal>
+    </div>
+  );
+};
+
+// 4. Buy Numbers (Admin Only)
+const BuyNumbersView = ({ user }: { user: User }) => {
+  const [available, setAvailable] = useState<TwilioNumber[]>([]);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    setAvailable(store.getAvailableNumbers());
+  }, []);
+
+  const handleBuy = (id: string) => {
+    if (store.buyNumber(id, user.id)) {
+      setMsg('Number purchased successfully!');
+      setAvailable(store.getAvailableNumbers());
+      setTimeout(() => setMsg(''), 3000);
+    } else {
+      alert("Insufficient funds in wallet.");
+    }
+  };
+
+  return (
+    <div className="p-8 max-w-6xl mx-auto">
+      <div className="mb-8">
+        <h2 className="text-3xl font-bold text-slate-800">Buy Numbers</h2>
+        <p className="text-slate-500">Expand your reach by acquiring new local numbers.</p>
+        {msg && <div className="mt-4 p-3 bg-emerald-100 text-emerald-700 rounded-lg flex items-center gap-2"><Check size={16}/> {msg}</div>}
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {available.map(num => (
+          <div key={num.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition group">
+            <div className="flex justify-between items-start mb-4">
+              <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                <Smartphone size={24} />
+              </div>
+              <Badge color="blue">{num.region}</Badge>
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-1">{num.friendlyName}</h3>
+            <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
+            <div className="flex items-center justify-between mt-auto">
+               <span className="text-xl font-bold text-slate-800">${num.cost.toFixed(2)}<span className="text-sm font-normal text-slate-400">/mo</span></span>
+               <button 
+                 onClick={() => handleBuy(num.id)}
+                 className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition"
+               >
+                 Buy Now
+               </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+// 5. Active Numbers & Assignment
+const ActiveNumbersView = ({ user }: { user: User }) => {
+  const [myNumbers, setMyNumbers] = useState<TwilioNumber[]>([]);
+  const [team, setTeam] = useState<User[]>([]);
+
+  useEffect(() => {
+    const refresh = () => {
+      setMyNumbers(store.getMyNumbers(user.id));
+      setTeam(store.getTeamMembers(user.id));
+    };
+    refresh();
+    const sub = store.subscribe(refresh);
+    return sub;
+  }, [user]);
+
+  const handleAssign = (numId: string, memberId: string) => {
+    store.assignNumber(numId, memberId === 'unassigned' ? null : memberId);
+  };
+
+  return (
+    <div className="p-8 max-w-6xl mx-auto">
+      <h2 className="text-3xl font-bold text-slate-800 mb-2">Active Numbers</h2>
+      <p className="text-slate-500 mb-8">Manage your inventory and assign lines to team members.</p>
+      
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 border-b border-slate-100">
+            <tr>
+              <th className="p-4 font-semibold text-slate-600">Phone Number</th>
+              <th className="p-4 font-semibold text-slate-600">Region</th>
+              <th className="p-4 font-semibold text-slate-600">Monthly Cost</th>
+              <th className="p-4 font-semibold text-slate-600">Assigned To</th>
+              <th className="p-4 font-semibold text-slate-600">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {myNumbers.map(num => (
+              <tr key={num.id} className="hover:bg-slate-50/50 transition">
+                <td className="p-4 font-medium text-slate-800">{num.friendlyName}</td>
+                <td className="p-4"><Badge color="purple">{num.region}</Badge></td>
+                <td className="p-4 text-slate-600">${num.cost.toFixed(2)}</td>
+                <td className="p-4">
+                  <select 
+                    className="bg-white border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 outline-none"
+                    value={num.assignedToMemberId || 'unassigned'}
+                    onChange={(e) => handleAssign(num.id, e.target.value)}
+                  >
+                    <option value="unassigned">Unassigned (Admin)</option>
+                    {team.map(m => (
+                      <option key={m.id} value={m.id}>{m.name}</option>
+                    ))}
+                  </select>
+                </td>
+                <td className="p-4">
+                  <button className="text-red-500 hover:text-red-700 text-sm font-medium">Release</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {myNumbers.length === 0 && <div className="p-8 text-center text-slate-400">No numbers purchased yet.</div>}
+      </div>
+    </div>
+  );
+};
+
+// 6. Team Management
+const TeamManagementView = ({ user }: { user: User }) => {
+  const [team, setTeam] = useState<User[]>([]);
+  const [newName, setNewName] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+
+  useEffect(() => {
+    const update = () => setTeam(store.getTeamMembers(user.id));
+    update();
+    const sub = store.subscribe(update);
+    return sub;
+  }, [user]);
+
+  const handleAddMember = (e: React.FormEvent) => {
+    e.preventDefault();
+    if(newName && newEmail) {
+      store.createTeamMember(user.id, newName, newEmail);
+      setNewName('');
+      setNewEmail('');
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if(window.confirm("Remove this team member?")) {
+      store.deleteTeamMember(id);
+    }
+  };
+
+  return (
+    <div className="p-8 max-w-6xl mx-auto">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 gap-4">
+        <div>
+          <h2 className="text-3xl font-bold text-slate-800">Team Management</h2>
+          <p className="text-slate-500 mt-1">Add members to your organization and manage their access.</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Add Member Form */}
+        <div className="lg:col-span-1">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 sticky top-24">
+            <h3 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2"><UserIcon size={20} /> Add New Member</h3>
+            <form onSubmit={handleAddMember} className="space-y-4">
+              <div>
+                <label className="text-sm font-semibold text-slate-600">Full Name</label>
+                <input required value={newName} onChange={e => setNewName(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="e.g. Jane Doe" />
+              </div>
+              <div>
+                <label className="text-sm font-semibold text-slate-600">Email Address</label>
+                <input required type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="jane@company.com" />
+              </div>
+              <div>
+                <label className="text-sm font-semibold text-slate-600">Default Password</label>
+                <input disabled value="Member123!" className="w-full mt-1 px-4 py-2 border rounded-lg bg-slate-50 text-slate-500" />
+                <p className="text-xs text-slate-400 mt-1">Members can change this later.</p>
+              </div>
+              <button type="submit" className="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition shadow-lg shadow-brand-500/30">
+                Create Account
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {/* Member List */}
+        <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+           {team.map(member => (
+             <div key={member.id} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex items-start gap-4 hover:shadow-md transition">
+               <img src={member.avatar} alt={member.name} className="w-14 h-14 rounded-full bg-slate-100" />
+               <div className="flex-1 min-w-0">
+                 <h4 className="font-bold text-slate-800 truncate">{member.name}</h4>
+                 <p className="text-sm text-slate-500 truncate">{member.email}</p>
+                 <div className="mt-3 flex gap-2">
+                   <span className="text-xs font-semibold px-2 py-1 bg-slate-100 text-slate-600 rounded-md">Member</span>
+                   <button onClick={() => handleDelete(member.id)} className="text-xs font-semibold px-2 py-1 bg-red-50 text-red-600 rounded-md hover:bg-red-100 transition">Remove</button>
+                 </div>
+               </div>
+             </div>
+           ))}
+           {team.length === 0 && (
+             <div className="col-span-full p-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300 text-center text-slate-400">
+               No team members added yet.
+             </div>
+           )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 7. Wallet View
+const WalletView = ({ user }: { user: User }) => {
+  const [txs, setTxs] = useState<Transaction[]>([]);
+  const [balance, setBalance] = useState(0);
+
+  useEffect(() => {
+    const update = () => {
+      setTxs(store.getTransactions());
+      const u = store.users.find(u => u.id === user.id);
+      if(u) setBalance(u.walletBalance || 0);
+    };
+    update();
+    const sub = store.subscribe(update);
+    return sub;
+  }, [user]);
+
+  const handleDeposit = () => {
+    store.deposit(user.id, 50); // Mock deposit
+    alert("Deposited $50 successfully!");
+  };
+
+  return (
+    <div className="p-8 max-w-5xl mx-auto">
+      <h2 className="text-3xl font-bold text-slate-800 mb-8">Wallet & Billing</h2>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+        {/* Balance Card */}
+        <div className="md:col-span-1 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-xl shadow-slate-500/20">
+          <div className="flex justify-between items-start mb-6">
+            <div className="p-2 bg-white/10 rounded-lg"><Wallet size={24} /></div>
+            <span className="text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-1 rounded-full border border-emerald-500/30">ACTIVE</span>
+          </div>
+          <p className="text-slate-400 text-sm mb-1">Available Balance</p>
+          <h3 className="text-4xl font-bold mb-6">${balance.toFixed(2)}</h3>
+          <button onClick={handleDeposit} className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/20">
+            Add Funds (+$50)
+          </button>
+        </div>
+
+        {/* Quick Stats */}
+        <div className="md:col-span-2 grid grid-cols-2 gap-4">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <h4 className="text-slate-500 text-sm font-semibold mb-2">Total Spent (This Month)</h4>
+            <div className="text-2xl font-bold text-slate-800">$124.50</div>
+            <div className="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden">
+               <div className="h-full bg-blue-500 w-2/3 rounded-full"></div>
+            </div>
+          </div>
+          <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+             <h4 className="text-slate-500 text-sm font-semibold mb-2">Number Subscriptions</h4>
+             <div className="text-2xl font-bold text-slate-800">5 Active</div>
+             <p className="text-xs text-slate-400 mt-2">Next billing date: Oct 1, 2023</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+        <div className="px-6 py-4 border-b border-slate-100 font-bold text-slate-800">Recent Transactions</div>
+        <div className="overflow-x-auto">
+        <table className="w-full text-left">
+          <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+            <tr>
+              <th className="px-6 py-3">Date</th>
+              <th className="px-6 py-3">Description</th>
+              <th className="px-6 py-3">Type</th>
+              <th className="px-6 py-3 text-right">Amount</th>
+              <th className="px-6 py-3">Status</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {txs.map(tx => (
+              <tr key={tx.id} className="text-sm">
+                <td className="px-6 py-4 text-slate-600">{new Date(tx.date).toLocaleDateString()}</td>
+                <td className="px-6 py-4 font-medium text-slate-800">{tx.description}</td>
+                <td className="px-6 py-4"><span className="capitalize">{tx.type}</span></td>
+                <td className={`px-6 py-4 text-right font-bold ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-slate-800'}`}>
+                  {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
+                </td>
+                <td className="px-6 py-4">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
+                    Completed
+                  </span>
+                </td>
+              </tr>
+            ))}
+            {txs.length === 0 && <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">No transactions found.</td></tr>}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 8. Settings View
+const SettingsView = ({ user }: { user: User }) => {
+  const [sid, setSid] = useState('ACbc3...');
+  const [token, setToken] = useState('••••••••••••••••');
+  
+  return (
+    <div className="p-8 max-w-4xl mx-auto space-y-8">
+      <h2 className="text-3xl font-bold text-slate-800">Settings</h2>
+
+      {/* Profile */}
+      <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+        <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><UserIcon size={20}/> Profile Settings</h3>
+        <div className="flex items-center gap-6 mb-6">
+          <img src={user.avatar} alt="Profile" className="w-20 h-20 rounded-full bg-slate-200 border-4 border-slate-50" />
+          <div>
+            <button className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium hover:bg-slate-50 transition">Change Avatar</button>
+            <p className="text-xs text-slate-400 mt-2">JPG, GIF or PNG. Max size of 800K</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+            <input defaultValue={user.name} className="w-full px-4 py-2 border rounded-lg bg-slate-50" />
+          </div>
+          <div>
+            <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+            <input defaultValue={user.email} disabled className="w-full px-4 py-2 border rounded-lg bg-slate-100 text-slate-500 cursor-not-allowed" />
+          </div>
+        </div>
+      </div>
+
+      {/* Twilio (Admin Only) */}
+      {user.role === Role.ADMIN && (
+        <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+           <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><BriefcaseBusiness size={20}/> Twilio Configuration</h3>
+           <p className="text-sm text-slate-500 mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
+             Your credentials are encrypted and stored securely. This connection ensures your team uses your central account for all communications.
+           </p>
+           <div className="space-y-4">
+             <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Account SID</label>
+                <input value={sid} onChange={e => setSid(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+             </div>
+             <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1">Auth Token</label>
+                <input type="password" value={token} onChange={e => setToken(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+             </div>
+             <div className="flex justify-end pt-4">
+                <button className="px-6 py-2 bg-slate-900 text-white font-bold rounded-lg hover:bg-slate-800 transition">Save Credentials</button>
+             </div>
+           </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// --- Main App Component ---
+
+export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [view, setView] = useState<'dashboard' | 'conversation' | 'buy_numbers' | 'active_numbers' | 'team' | 'wallet' | 'settings'>('dashboard');
+  const [assignedNumber, setAssignedNumber] = useState<string>('');
+
+  // Hydrate user on load
+  useEffect(() => {
+    // Only for dev convenience, might want to force login
+    // const u = store.login('admin@textflow.com');
+    // if(u) setUser(u);
+  }, []);
+
+  const handleLogin = (email: string) => {
+    const u = store.login(email);
+    if (u) {
+      setUser(u);
+      // If member, redirect to conversation immediately
+      if (u.role === Role.MEMBER) {
+        setView('conversation');
+      } else {
+        setView('dashboard');
+      }
+    } else {
+      alert("User not found. Try 'admin@textflow.com' or sign up.");
+    }
+  };
+
+  const handleSignup = (name: string, email: string) => {
+    const u = store.signup(name, email);
+    setUser(u);
+    setView('dashboard');
+  };
+
+  const handleLogout = () => {
+    store.logout();
+    setUser(null);
+  };
+
+  // Get assigned numbers for dropdown
+  const myNumbers = useMemo(() => {
+      if(!user) return [];
+      if(user.role === Role.ADMIN) return store.numbers; // Admins see all for context usually, or just unassigned? Let's say all.
+      return store.numbers.filter(n => n.assignedToMemberId === user.id);
+  }, [user, view]); // Re-calc on view change to refresh
+
+  if (!user) {
+    return <LandingPage onLogin={handleLogin} onSignup={handleSignup} />;
+  }
+
+  const NavItem = ({ id, icon: Icon, label, restrictedToAdmin }: any) => {
+    if (restrictedToAdmin && user.role !== Role.ADMIN) return null;
+    return (
+      <button
+        onClick={() => setView(id)}
+        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all duration-200 ${
+          view === id 
+            ? 'bg-brand-50 text-brand-700 shadow-sm' 
+            : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900'
+        }`}
+      >
+        <Icon size={20} className={view === id ? 'fill-brand-200' : ''} />
+        {label}
+      </button>
+    );
+  };
+
+  return (
+    <div className="flex min-h-screen bg-slate-50/50">
+      {/* Sidebar Navigation */}
+      <aside className="w-20 md:w-64 bg-white border-r border-slate-200 flex-shrink-0 fixed md:relative h-full z-20 flex flex-col justify-between">
+        <div>
+          <div className="p-6 flex items-center gap-3 mb-2">
+            <div className="w-8 h-8 bg-brand-600 rounded-lg flex items-center justify-center text-white font-bold shadow-lg shadow-brand-500/30">
+              <MessageSquare size={18} fill="currentColor" />
+            </div>
+            <span className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-slate-800 to-slate-600 hidden md:block">TextFlow</span>
+          </div>
+
+          <nav className="px-3 space-y-1">
+            <NavItem id="dashboard" icon={LayoutDashboard} label="Dashboard" />
+            <NavItem id="conversation" icon={MessageSquare} label="Conversation" />
+            
+            <div className="py-2">
+              <div className="h-px bg-slate-100 mx-4 my-2"></div>
+              <div className="px-4 text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 hidden md:block">Management</div>
+              <NavItem id="buy_numbers" icon={ShoppingCart} label="Buy Numbers" restrictedToAdmin />
+              <NavItem id="active_numbers" icon={Smartphone} label="Active Numbers" restrictedToAdmin />
+              <NavItem id="team" icon={Users} label="Team" restrictedToAdmin />
+              <NavItem id="wallet" icon={Wallet} label="Wallet" restrictedToAdmin />
+            </div>
+            
+            <div className="h-px bg-slate-100 mx-4 my-2"></div>
+            <NavItem id="settings" icon={Settings} label="Settings" />
+          </nav>
+        </div>
+
+        <div className="p-4 border-t border-slate-100">
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl transition">
+            <LogOut size={20} />
+            <span className="hidden md:inline font-medium">Log Out</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden h-screen">
+        {/* Top Navbar */}
+        <header className="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-6 md:px-10 shrink-0 z-10">
+          <div className="flex items-center gap-4">
+             {/* Mobile Menu Trigger could go here */}
+             <h1 className="text-xl font-bold text-slate-800 capitalize">{view.replace('_', ' ')}</h1>
+          </div>
+
+          <div className="flex items-center gap-6">
+            {/* Number Dropdown */}
+            <div className="hidden md:flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200">
+               <Phone size={16} className="text-slate-400" />
+               <select 
+                 className="bg-transparent text-sm font-medium text-slate-700 outline-none cursor-pointer"
+                 value={assignedNumber}
+                 onChange={(e) => setAssignedNumber(e.target.value)}
+               >
+                 <option value="">Select Line...</option>
+                 {myNumbers.map(n => (
+                   <option key={n.id} value={n.phoneNumber}>{n.friendlyName} ({n.region})</option>
+                 ))}
+               </select>
+            </div>
+
+            <div className="w-px h-8 bg-slate-100"></div>
+
+            <button className="relative p-2 text-slate-400 hover:bg-slate-50 rounded-full transition">
+              <Bell size={20} />
+              <span className="absolute top-2 right-2 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+            </button>
+            
+            <div className="flex items-center gap-3 pl-2">
+              <div className="text-right hidden md:block">
+                <div className="text-sm font-bold text-slate-800">{user.name}</div>
+                <div className="text-xs text-slate-500 capitalize">{user.role.toLowerCase()}</div>
+              </div>
+              <img src={user.avatar} className="w-10 h-10 rounded-full bg-slate-200 border-2 border-white shadow-sm" alt="User" />
+            </div>
+          </div>
+        </header>
+
+        {/* Scrollable Page Content */}
+        <div className="flex-1 overflow-auto bg-[#f8fafc]">
+          {view === 'dashboard' && <DashboardView user={user} />}
+          {view === 'conversation' && <ConversationView user={user} />}
+          {view === 'buy_numbers' && <BuyNumbersView user={user} />}
+          {view === 'active_numbers' && <ActiveNumbersView user={user} />}
+          {view === 'team' && <TeamManagementView user={user} />}
+          {view === 'wallet' && <WalletView user={user} />}
+          {view === 'settings' && <SettingsView user={user} />}
+        </div>
+      </main>
+    </div>
+  );
+}
