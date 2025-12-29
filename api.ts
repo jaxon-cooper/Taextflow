@@ -61,8 +61,8 @@ export const api = {
   getUserId(): string {
     if (!authToken) return '';
     try {
-      const decoded = Buffer.from(authToken.split('.')[0] || '', 'base64').toString();
-      return decoded.split(':')[0];
+      const decoded = atob(authToken.split(':')[0] || '');
+      return decoded;
     } catch {
       return '';
     }
