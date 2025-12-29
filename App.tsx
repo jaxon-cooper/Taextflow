@@ -352,30 +352,67 @@ const ConversationView = ({ user }: { user: User }) => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedContactId || !messageInput.trim()) return;
-    store.sendMessage(selectedContactId, messageInput, user.id);
-    setMessageInput('');
-  };
 
-  const handleAddContact = () => {
-    if (newContactPhone) {
-      store.createContact(user.role === Role.ADMIN ? user.id : user.adminId!, newContactPhone, newContactName);
-      setIsAddContactOpen(false);
-      setNewContactPhone('');
-      setNewContactName('');
+    try {
+      setError('');
+      await api.sendMessage(selectedContactId, messageInput);
+      setMessageInput('');
+
+      // Refresh messages
+      const msgs = await api.getMessages(selectedContactId);
+      setMessages(msgs);
+    } catch (err: any) {
+      setError(err.message || 'Failed to send message');
     }
   };
 
-  const updateContact = (contactId: string, updates: Partial<Contact>) => {
-    store.updateContact(contactId, updates);
+  const handleAddContact = async () => {
+    if (newContactPhone) {
+      try {
+        setError('');
+        await api.createContact(newContactPhone, newContactName);
+        setIsAddContactOpen(false);
+        setNewContactPhone('');
+        setNewContactName('');
+
+        // Refresh contacts
+        const updated = await api.getContacts();
+        setContacts(updated);
+      } catch (err: any) {
+        setError(err.message || 'Failed to create contact');
+      }
+    }
   };
 
-  const deleteContact = (id: string) => {
+  const updateContact = async (contactId: string, updates: Partial<Contact>) => {
+    try {
+      setError('');
+      await api.updateContact(contactId, updates);
+
+      // Refresh contacts
+      const updated = await api.getContacts();
+      setContacts(updated);
+    } catch (err: any) {
+      setError(err.message || 'Failed to update contact');
+    }
+  };
+
+  const deleteContact = async (id: string) => {
     if(window.confirm("Are you sure you want to delete this conversation?")) {
-        store.deleteContact(id);
+      try {
+        setError('');
+        await api.deleteContact(id);
         if(selectedContactId === id) setSelectedContactId(null);
+
+        // Refresh contacts
+        const updated = await api.getContacts();
+        setContacts(updated);
+      } catch (err: any) {
+        setError(err.message || 'Failed to delete contact');
+      }
     }
   }
 
