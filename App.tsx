@@ -802,26 +802,56 @@ const TeamManagementView = ({ user }: { user: User }) => {
   const [team, setTeam] = useState<User[]>([]);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const update = () => setTeam(store.getTeamMembers(user.id));
+    const update = async () => {
+      try {
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err) {
+        console.error('Failed to load team members');
+      }
+    };
     update();
-    const sub = store.subscribe(update);
-    return sub;
-  }, [user]);
+    const interval = setInterval(update, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleAddMember = (e: React.FormEvent) => {
+  const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if(newName && newEmail) {
-      store.createTeamMember(user.id, newName, newEmail);
-      setNewName('');
-      setNewEmail('');
+      try {
+        setError('');
+        setIsLoading(true);
+        await api.createTeamMember(newName, newEmail);
+        setNewName('');
+        setNewEmail('');
+
+        // Refresh team
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err: any) {
+        setError(err.message || 'Failed to add team member');
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if(window.confirm("Remove this team member?")) {
-      store.deleteTeamMember(id);
+      try {
+        setError('');
+        await api.deleteTeamMember(id);
+
+        // Refresh team
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err: any) {
+        setError(err.message || 'Failed to delete team member');
+      }
     }
   };
 
