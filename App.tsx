@@ -715,19 +715,39 @@ const BuyNumbersView = ({ user }: { user: User }) => {
 const ActiveNumbersView = ({ user }: { user: User }) => {
   const [myNumbers, setMyNumbers] = useState<TwilioNumber[]>([]);
   const [team, setTeam] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const refresh = () => {
-      setMyNumbers(store.getMyNumbers(user.id));
-      setTeam(store.getTeamMembers(user.id));
+    const refresh = async () => {
+      try {
+        setIsLoading(true);
+        const [nums, teamMembers] = await Promise.all([
+          api.getNumbers(),
+          api.getTeamMembers()
+        ]);
+        setMyNumbers(nums);
+        setTeam(teamMembers);
+      } catch (err) {
+        console.error('Failed to load numbers and team');
+      } finally {
+        setIsLoading(false);
+      }
     };
     refresh();
-    const sub = store.subscribe(refresh);
-    return sub;
-  }, [user]);
+    const interval = setInterval(refresh, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleAssign = (numId: string, memberId: string) => {
-    store.assignNumber(numId, memberId === 'unassigned' ? null : memberId);
+  const handleAssign = async (numId: string, memberId: string) => {
+    try {
+      await api.assignNumber(numId, memberId === 'unassigned' ? null : memberId);
+
+      // Refresh numbers
+      const nums = await api.getNumbers();
+      setMyNumbers(nums);
+    } catch (err) {
+      console.error('Failed to assign number');
+    }
   };
 
   return (
