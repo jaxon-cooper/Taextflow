@@ -302,40 +302,50 @@ const ConversationView = ({ user }: { user: User }) => {
   const [newContactPhone, setNewContactPhone] = useState('');
   const [newContactName, setNewContactName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Poll for data updates
+  // Fetch contacts and messages
   useEffect(() => {
-    const updateData = () => {
-      let allContacts = store.getContacts(user.role === Role.ADMIN ? user.id : user.adminId!);
-      if (activeTab === 'sales') {
-        allContacts = allContacts.filter(c => c.folder === 'sales');
-      }
-      if (searchQuery) {
-        allContacts = allContacts.filter(c => 
-          c.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-          c.phoneNumber.includes(searchQuery)
-        );
-      }
-      // Sort pinned first
-      allContacts.sort((a, b) => (b.isPinned === a.isPinned) ? 0 : b.isPinned ? 1 : -1);
-      
-      setContacts([...allContacts]);
-      
-      if (selectedContactId) {
-        setMessages([...store.getMessages(selectedContactId)]);
-        store.markRead(selectedContactId);
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const allContacts = await api.getContacts();
+
+        let filtered = allContacts;
+        if (activeTab === 'sales') {
+          filtered = filtered.filter(c => c.folder === 'sales');
+        }
+        if (searchQuery) {
+          filtered = filtered.filter(c =>
+            c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            c.phoneNumber.includes(searchQuery)
+          );
+        }
+        // Sort pinned first, then by last message time
+        filtered.sort((a, b) => {
+          if (b.isPinned !== a.isPinned) return b.isPinned ? 1 : -1;
+          return b.lastMessageTime - a.lastMessageTime;
+        });
+
+        setContacts(filtered);
+
+        if (selectedContactId) {
+          const msgs = await api.getMessages(selectedContactId);
+          setMessages(msgs);
+        }
+      } catch (err: any) {
+        setError(err.message || 'Failed to load contacts');
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    updateData();
-    const unsubscribe = store.subscribe(updateData);
-    const interval = setInterval(updateData, 2000); // Poll for "real-time"
-    return () => {
-      unsubscribe();
-      clearInterval(interval);
-    };
-  }, [user, activeTab, selectedContactId, searchQuery]);
+    fetchData();
+    const interval = setInterval(fetchData, 3000); // Poll for updates
+    return () => clearInterval(interval);
+  }, [activeTab, selectedContactId, searchQuery]);
 
   // Scroll to bottom
   useEffect(() => {
