@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { 
-  LayoutDashboard, 
-  MessageSquare, 
-  ShoppingCart, 
-  Phone, 
-  Users, 
-  Wallet, 
-  Settings, 
-  Menu, 
-  X, 
+import {
+  LayoutDashboard,
+  MessageSquare,
+  ShoppingCart,
+  Phone,
+  Users,
+  Wallet,
+  Settings,
+  Menu,
+  X,
   LogOut,
   Send,
   MoreVertical,
@@ -31,13 +31,14 @@ import {
   Activity,
   Smartphone,
   BriefcaseBusiness,
-  Lock
+  Lock,
+  AlertCircle
 } from 'lucide-react';
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
-  ResponsiveContainer, BarChart, Bar, AreaChart, Area 
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
+  ResponsiveContainer, BarChart, Bar, AreaChart, Area
 } from 'recharts';
-import { store } from './store';
+import { api } from './api';
 import { User, Role, Contact, TwilioNumber, Message, Transaction } from './types';
 
 // --- Helper Components ---
