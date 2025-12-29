@@ -1,4 +1,3 @@
-import { Handler, HandlerContext } from '@netlify/functions';
 import { getDatabase } from '../lib/db';
 import { successResponse, errorResponse, corsResponse, generateId } from '../lib/utils';
 import { ObjectId } from 'mongodb';
