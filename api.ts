@@ -265,14 +265,29 @@ export const api = {
 
   // Wallet endpoints
   async getBalance(): Promise<{ balance: number }> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      const u = store.users.find(u => u.id === user.id);
+      return { balance: u?.walletBalance || 0 };
+    }
     return this.makeRequest('/wallet?balance=true');
   },
 
   async getTransactions(): Promise<Transaction[]> {
+    if (USE_MOCK_API) {
+      return store.getTransactions();
+    }
     return this.makeRequest('/wallet');
   },
 
   async deposit(amount: number): Promise<Transaction> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      store.deposit(user.id, amount);
+      return store.getTransactions()[0];
+    }
     return this.makeRequest('/wallet', {
       method: 'POST',
       body: JSON.stringify({ action: 'deposit', amount }),
