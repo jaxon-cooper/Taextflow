@@ -640,36 +640,55 @@ const ConversationView = ({ user }: { user: User }) => {
 
 // 4. Buy Numbers (Admin Only)
 const BuyNumbersView = ({ user }: { user: User }) => {
-  const [available, setAvailable] = useState<TwilioNumber[]>([]);
+  const [available, setAvailable] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState('US');
 
   useEffect(() => {
-    const fetchAvailable = async () => {
+    const checkAndFetch = async () => {
       try {
-        const nums = await api.getAvailableNumbers();
-        setAvailable(nums);
-      } catch (err) {
-        console.error('Failed to load available numbers');
+        setError('');
+        const status = await api.getTwilioStatus();
+
+        if (!status.connected) {
+          setIsTwilioConnected(false);
+          setError('Please connect your Twilio account in Settings to view available numbers.');
+          setAvailable([]);
+          return;
+        }
+
+        setIsTwilioConnected(true);
+        const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+        setAvailable(nums || []);
+      } catch (err: any) {
+        setError(err.message || 'Failed to load available numbers. Please connect your Twilio account.');
+        setAvailable([]);
       }
     };
-    fetchAvailable();
-  }, []);
 
-  const handleBuy = async (id: string) => {
+    checkAndFetch();
+  }, [selectedCountry]);
+
+  const handleBuy = async (phoneNumber: string) => {
     try {
       setIsLoading(true);
-      await api.buyNumber(id);
-      setMsg('Number purchased successfully!');
+      setMsg('');
+      setError('');
+
+      await api.purchaseTwilioNumber(phoneNumber);
+      setMsg('Number purchased successfully! Check Active Numbers page.');
 
       // Refresh available numbers
-      const nums = await api.getAvailableNumbers();
-      setAvailable(nums);
+      const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+      setAvailable(nums || []);
 
-      setTimeout(() => setMsg(''), 3000);
+      setTimeout(() => setMsg(''), 5000);
     } catch (err: any) {
-      setMsg(err.message || "Failed to purchase number");
-      setTimeout(() => setMsg(''), 3000);
+      setError(err.message || "Failed to purchase number");
+      console.error('Purchase error:', err);
     } finally {
       setIsLoading(false);
     }
