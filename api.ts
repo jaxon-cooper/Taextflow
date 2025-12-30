@@ -1,7 +1,9 @@
 import { User, Role, Contact, TwilioNumber, Message, Transaction } from './types';
+import { store } from './store';
 
 const API_BASE = '/.netlify/functions';
 let authToken = localStorage.getItem('authToken') || '';
+const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
 
 export const api = {
   setAuthToken(token: string) {
