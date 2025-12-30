@@ -118,10 +118,20 @@ export const api = {
 
   // Contacts endpoints
   async getContacts(): Promise<Contact[]> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return store.getContacts(user.role === Role.ADMIN ? user.id : user.adminId!);
+    }
     return this.makeRequest('/contacts');
   },
 
   async createContact(phoneNumber: string, name?: string): Promise<Contact> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return store.createContact(user.role === Role.ADMIN ? user.id : user.adminId!, phoneNumber, name);
+    }
     return this.makeRequest('/contacts', {
       method: 'POST',
       body: JSON.stringify({ phoneNumber, name }),
@@ -132,6 +142,11 @@ export const api = {
     contactId: string,
     updates: Partial<Contact>
   ): Promise<Contact> {
+    if (USE_MOCK_API) {
+      store.updateContact(contactId, updates);
+      const contacts = store.contacts;
+      return contacts.find(c => c.id === contactId) as Contact;
+    }
     return this.makeRequest(`/contacts/${contactId}`, {
       method: 'PUT',
       body: JSON.stringify(updates),
@@ -139,6 +154,10 @@ export const api = {
   },
 
   async deleteContact(contactId: string): Promise<{ id: string }> {
+    if (USE_MOCK_API) {
+      store.deleteContact(contactId);
+      return { id: contactId };
+    }
     return this.makeRequest(`/contacts/${contactId}`, {
       method: 'DELETE',
     });
