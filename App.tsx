@@ -991,50 +991,57 @@ const TeamManagementView = ({ user }: { user: User }) => {
 
 // 7. Wallet View
 const WalletView = ({ user }: { user: User }) => {
-  const [txs, setTxs] = useState<Transaction[]>([]);
+  const [txs, setTxs] = useState<any[]>([]);
   const [balance, setBalance] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [error, setError] = useState('');
+  const [accountInfo, setAccountInfo] = useState<any>(null);
 
   useEffect(() => {
     const update = async () => {
       try {
+        setError('');
         setIsLoading(true);
-        const [balanceData, transactions] = await Promise.all([
-          api.getBalance(),
-          api.getTransactions()
+
+        // Check if Twilio is connected
+        const status = await api.getTwilioStatus();
+        setIsTwilioConnected(status.connected);
+
+        if (!status.connected) {
+          setBalance(0);
+          setTxs([]);
+          setAccountInfo(null);
+          return;
+        }
+
+        // Fetch real Twilio account data
+        const [account, transactions] = await Promise.all([
+          api.getTwilioAccount(),
+          api.getTwilioUsage(),
         ]);
-        setBalance(balanceData.balance);
-        setTxs(transactions);
-      } catch (err) {
-        console.error('Failed to load wallet data');
+
+        setBalance(account.balance);
+        setAccountInfo(account);
+        setTxs(transactions || []);
+      } catch (err: any) {
+        setError(err.message || 'Failed to load wallet data');
+        setBalance(0);
+        setTxs([]);
       } finally {
         setIsLoading(false);
       }
     };
-    update();
-    const interval = setInterval(update, 5000);
-    return () => clearInterval(interval);
-  }, []);
 
-  const handleDeposit = async () => {
-    try {
-      setIsLoading(true);
-      await api.deposit(50);
-
-      // Refresh balance and transactions
-      const [balanceData, transactions] = await Promise.all([
-        api.getBalance(),
-        api.getTransactions()
-      ]);
-      setBalance(balanceData.balance);
-      setTxs(transactions);
-
-      alert("Deposited $50 successfully!");
-    } catch (err: any) {
-      alert(err.message || "Failed to deposit funds");
-    } finally {
-      setIsLoading(false);
+    if (user.role === Role.ADMIN) {
+      update();
+      const interval = setInterval(update, 10000); // Update every 10 seconds
+      return () => clearInterval(interval);
     }
+  }, [user]);
+
+  const handleConnectTwilio = () => {
+    setView('settings');
   };
 
   return (
