@@ -1044,73 +1044,105 @@ const WalletView = ({ user }: { user: User }) => {
     setView('settings');
   };
 
+  if (!isTwilioConnected) {
+    return (
+      <div className="p-8 max-w-5xl mx-auto">
+        <h2 className="text-3xl font-bold text-slate-800 mb-8">Wallet & Billing</h2>
+
+        <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center">
+          <Wallet className="w-16 h-16 mx-auto text-slate-400 mb-4" />
+          <h3 className="text-2xl font-bold text-slate-800 mb-2">Connect Twilio to View Billing</h3>
+          <p className="text-slate-600 mb-6 max-w-md mx-auto">Your Twilio account balance and all transactions will appear here once you connect your Twilio credentials.</p>
+          <button
+            onClick={handleConnectTwilio}
+            className="px-6 py-3 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition flex items-center justify-center gap-2 mx-auto"
+          >
+            <Settings size={20} />
+            Connect Twilio Now
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <h2 className="text-3xl font-bold text-slate-800 mb-8">Wallet & Billing</h2>
+
+      {error && (
+        <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
+          <AlertCircle size={18} />
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
         {/* Balance Card */}
         <div className="md:col-span-1 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-xl shadow-slate-500/20">
           <div className="flex justify-between items-start mb-6">
-            <div className="p-2 bg-white/10 rounded-lg"><Wallet size={24} /></div>
-            <span className="text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-1 rounded-full border border-emerald-500/30">ACTIVE</span>
+            <div className="p-2 bg-white/10 rounded-lg"><CreditCard size={24} /></div>
+            <span className={`text-xs font-bold px-2 py-1 rounded-full border ${accountInfo?.status === 'active' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'}`}>
+              {accountInfo?.status?.toUpperCase() || 'ACTIVE'}
+            </span>
           </div>
-          <p className="text-slate-400 text-sm mb-1">Available Balance</p>
-          <h3 className="text-4xl font-bold mb-6">${balance.toFixed(2)}</h3>
-          <button onClick={handleDeposit} disabled={isLoading} className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/20 disabled:opacity-50 disabled:cursor-not-allowed">
-            {isLoading ? 'Processing...' : 'Add Funds (+$50)'}
-          </button>
+          <p className="text-slate-400 text-sm mb-1">Twilio Account Balance</p>
+          <h3 className="text-4xl font-bold mb-2">${isLoading ? '...' : balance.toFixed(2)}</h3>
+          <p className="text-xs text-slate-400">{accountInfo?.currency || 'USD'}</p>
         </div>
 
-        {/* Quick Stats */}
+        {/* Account Info */}
         <div className="md:col-span-2 grid grid-cols-2 gap-4">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-            <h4 className="text-slate-500 text-sm font-semibold mb-2">Total Spent (This Month)</h4>
-            <div className="text-2xl font-bold text-slate-800">$124.50</div>
-            <div className="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden">
-               <div className="h-full bg-blue-500 w-2/3 rounded-full"></div>
-            </div>
+            <h4 className="text-slate-500 text-sm font-semibold mb-2">Account Name</h4>
+            <div className="text-lg font-bold text-slate-800 break-words">{accountInfo?.accountName || 'Loading...'}</div>
           </div>
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-             <h4 className="text-slate-500 text-sm font-semibold mb-2">Number Subscriptions</h4>
-             <div className="text-2xl font-bold text-slate-800">5 Active</div>
-             <p className="text-xs text-slate-400 mt-2">Next billing date: Oct 1, 2023</p>
+             <h4 className="text-slate-500 text-sm font-semibold mb-2">Account SID</h4>
+             <div className="text-xs font-mono text-slate-800 break-all">{accountInfo?.accountSid || 'Loading...'}</div>
           </div>
         </div>
       </div>
 
+      {/* Usage/Transactions */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 font-bold text-slate-800">Recent Transactions</div>
+        <div className="px-6 py-4 border-b border-slate-100 font-bold text-slate-800 flex items-center gap-2">
+          <Activity size={18} />
+          Twilio Usage & Transactions
+        </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-            <tr>
-              <th className="px-6 py-3">Date</th>
-              <th className="px-6 py-3">Description</th>
-              <th className="px-6 py-3">Type</th>
-              <th className="px-6 py-3 text-right">Amount</th>
-              <th className="px-6 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {txs.map(tx => (
-              <tr key={tx.id} className="text-sm">
-                <td className="px-6 py-4 text-slate-600">{new Date(tx.date).toLocaleDateString()}</td>
-                <td className="px-6 py-4 font-medium text-slate-800">{tx.description}</td>
-                <td className="px-6 py-4"><span className="capitalize">{tx.type}</span></td>
-                <td className={`px-6 py-4 text-right font-bold ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-slate-800'}`}>
-                  {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
-                </td>
-                <td className="px-6 py-4">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                    Completed
-                  </span>
-                </td>
+          <table className="w-full text-left">
+            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th className="px-6 py-3">Date</th>
+                <th className="px-6 py-3">Category</th>
+                <th className="px-6 py-3">Quantity</th>
+                <th className="px-6 py-3">Unit</th>
+                <th className="px-6 py-3 text-right">Price</th>
               </tr>
-            ))}
-            {txs.length === 0 && <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">No transactions found.</td></tr>}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">Loading transactions...</td></tr>
+              ) : txs && txs.length > 0 ? (
+                txs.map((tx, idx) => (
+                  <tr key={idx} className="text-sm hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 text-slate-600">{new Date(tx.date).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 font-medium text-slate-800">{tx.category || tx.description}</td>
+                    <td className="px-6 py-4 text-slate-600">{tx.quantity || '0'}</td>
+                    <td className="px-6 py-4 text-slate-600">{tx.unit || '-'}</td>
+                    <td className="px-6 py-4 text-right font-bold text-slate-800">
+                      ${(tx.price || 0).toFixed(2)}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">No transactions found. Start using Twilio services to see usage here.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-6 py-4 bg-slate-50 text-sm text-slate-600 border-t border-slate-100">
+          💡 Tip: All charges are from your Twilio account. Visit <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline font-semibold">Twilio Console</a> for detailed billing information.
         </div>
       </div>
     </div>
