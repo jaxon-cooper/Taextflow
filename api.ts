@@ -293,4 +293,45 @@ export const api = {
       body: JSON.stringify({ action: 'deposit', amount }),
     });
   },
+
+  // Twilio Integration
+  async saveTwilioCredentials(
+    accountSid: string,
+    authToken: string
+  ): Promise<{ message: string }> {
+    return this.makeRequest('/twilio', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'save-credentials', accountSid, authToken }),
+    });
+  },
+
+  async getTwilioStatus(): Promise<{ connected: boolean; accountSid: string | null }> {
+    return this.makeRequest('/twilio?connected=true');
+  },
+
+  async getTwilioAccount(): Promise<{
+    accountSid: string;
+    accountName: string;
+    balance: number;
+    currency: string;
+    connected: boolean;
+    status: string;
+  }> {
+    return this.makeRequest('/twilio?account=true');
+  },
+
+  async getTwilioAvailableNumbers(country: string = 'US'): Promise<any[]> {
+    return this.makeRequest(`/twilio?available-numbers=true&country=${country}`);
+  },
+
+  async purchaseTwilioNumber(phoneNumber: string): Promise<any> {
+    return this.makeRequest('/twilio', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'purchase-number', phoneNumber }),
+    });
+  },
+
+  async getTwilioUsage(): Promise<any[]> {
+    return this.makeRequest('/twilio?usage=true');
+  },
 };
