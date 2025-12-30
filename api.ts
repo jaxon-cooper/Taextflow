@@ -165,10 +165,20 @@ export const api = {
 
   // Messages endpoints
   async getMessages(contactId: string): Promise<Message[]> {
+    if (USE_MOCK_API) {
+      return store.getMessages(contactId);
+    }
     return this.makeRequest(`/messages?contactId=${contactId}`);
   },
 
   async sendMessage(contactId: string, body: string): Promise<Message> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      store.sendMessage(contactId, body, user.id);
+      const messages = store.getMessages(contactId);
+      return messages[messages.length - 1];
+    }
     return this.makeRequest('/messages', {
       method: 'POST',
       body: JSON.stringify({ contactId, body }),
