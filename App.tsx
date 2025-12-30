@@ -1045,9 +1045,60 @@ const WalletView = ({ user }: { user: User }) => {
 
 // 8. Settings View
 const SettingsView = ({ user }: { user: User }) => {
-  const [sid, setSid] = useState('ACbc3...');
-  const [token, setToken] = useState('••••••••••••••••');
-  
+  const [sid, setSid] = useState('');
+  const [token, setToken] = useState('');
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    // Check if Twilio is connected
+    const checkTwilio = async () => {
+      try {
+        const status = await api.getTwilioStatus();
+        setIsTwilioConnected(status.connected);
+        if (status.accountSid) {
+          setSid(status.accountSid);
+        }
+      } catch (err) {
+        // Not connected
+        setIsTwilioConnected(false);
+      }
+    };
+
+    if (user.role === Role.ADMIN) {
+      checkTwilio();
+    }
+  }, [user]);
+
+  const handleSaveTwilioCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!sid.trim() || !token.trim()) {
+      setError('Account SID and Auth Token are required');
+      return;
+    }
+
+    try {
+      setError('');
+      setSuccessMsg('');
+      setIsLoading(true);
+
+      await api.saveTwilioCredentials(sid, token);
+
+      setSuccessMsg('Twilio credentials saved successfully! Your account is now connected.');
+      setIsTwilioConnected(true);
+      setToken('');
+
+      setTimeout(() => setSuccessMsg(''), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to save credentials');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       <h2 className="text-3xl font-bold text-slate-800">Settings</h2>
@@ -1074,26 +1125,92 @@ const SettingsView = ({ user }: { user: User }) => {
         </div>
       </div>
 
-      {/* Twilio (Admin Only) */}
+      {/* Twilio Configuration (Admin Only) */}
       {user.role === Role.ADMIN && (
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-           <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><BriefcaseBusiness size={20}/> Twilio Configuration</h3>
+           <div className="flex items-center justify-between mb-6">
+             <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2"><BriefcaseBusiness size={20}/> Twilio Configuration</h3>
+             <div className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 ${isTwilioConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+               <div className={`w-2 h-2 rounded-full ${isTwilioConnected ? 'bg-emerald-500' : 'bg-slate-400'}`}></div>
+               {isTwilioConnected ? 'Connected' : 'Not Connected'}
+             </div>
+           </div>
+
+           {successMsg && (
+             <div className="mb-6 p-4 bg-emerald-100 text-emerald-700 rounded-lg flex items-center gap-2 text-sm">
+               <Check size={18} />
+               {successMsg}
+             </div>
+           )}
+
+           {error && (
+             <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+               <AlertCircle size={18} />
+               {error}
+             </div>
+           )}
+
            <p className="text-sm text-slate-500 mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
-             Your credentials are encrypted and stored securely. This connection ensures your team uses your central account for all communications.
+             {isTwilioConnected
+               ? '✓ Your Twilio account is connected and active. You can now buy phone numbers and manage SMS communications.'
+               : 'Connect your Twilio account to buy phone numbers, view balance, and manage SMS communications. Your credentials are encrypted and stored securely.'}
            </p>
-           <div className="space-y-4">
+
+           <form onSubmit={handleSaveTwilioCredentials} className="space-y-4">
              <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Account SID</label>
-                <input value={sid} onChange={e => setSid(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+                <input
+                  value={sid}
+                  onChange={e => setSid(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="w-full px-4 py-2 border rounded-lg font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+                <p className="text-xs text-slate-400 mt-1">Found in Twilio Console → Account → General Settings</p>
              </div>
              <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Auth Token</label>
-                <input type="password" value={token} onChange={e => setToken(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+                <input
+                  type="password"
+                  value={token}
+                  onChange={e => setToken(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="Your auth token"
+                  className="w-full px-4 py-2 border rounded-lg font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+                <p className="text-xs text-slate-400 mt-1">Found in Twilio Console → Account → General Settings (kept secure)</p>
              </div>
-             <div className="flex justify-end pt-4">
-                <button className="px-6 py-2 bg-slate-900 text-white font-bold rounded-lg hover:bg-slate-800 transition">Save Credentials</button>
+             <div className="flex justify-end pt-4 gap-3">
+                <a
+                  href="https://console.twilio.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition"
+                >
+                  Twilio Console
+                </a>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-6 py-2 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? 'Connecting...' : (isTwilioConnected ? 'Update Credentials' : 'Connect Twilio')}
+                </button>
              </div>
-           </div>
+           </form>
+
+           {isTwilioConnected && (
+             <div className="mt-8 pt-8 border-t border-slate-200">
+               <h4 className="text-sm font-bold text-slate-800 mb-4">How to get your credentials:</h4>
+               <ol className="text-sm text-slate-600 space-y-2 ml-4">
+                 <li>1. Go to <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">Twilio Console</a></li>
+                 <li>2. Click "Account" in the top menu</li>
+                 <li>3. Click "General Settings"</li>
+                 <li>4. Copy your Account SID and Auth Token</li>
+                 <li>5. Paste them above and click "Connect Twilio"</li>
+               </ol>
+             </div>
+           )}
         </div>
       )}
     </div>
