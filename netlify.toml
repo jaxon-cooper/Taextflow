@@ -1,0 +1,19 @@
+[build]
+  command = "npm run build"
+  functions = "netlify/functions"
+  publish = "dist"
+
+[[redirects]]
+  from = "/.netlify/functions/:function"
+  to = "/.netlify/functions/:function"
+  status = 200
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["netlify/functions/**/*.ts"]
+
+[env.production]
+  environment = { LOG_LEVEL = "info" }
+
+[env.development]
+  environment = { LOG_LEVEL = "debug" }

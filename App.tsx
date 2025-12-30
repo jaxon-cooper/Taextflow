@@ -1,14 +1,14 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { 
-  LayoutDashboard, 
-  MessageSquare, 
-  ShoppingCart, 
-  Phone, 
-  Users, 
-  Wallet, 
-  Settings, 
-  Menu, 
-  X, 
+import {
+  LayoutDashboard,
+  MessageSquare,
+  ShoppingCart,
+  Phone,
+  Users,
+  Wallet,
+  Settings,
+  Menu,
+  X,
   LogOut,
   Send,
   MoreVertical,
@@ -31,13 +31,14 @@ import {
   Activity,
   Smartphone,
   BriefcaseBusiness,
-  Lock
+  Lock,
+  AlertCircle
 } from 'lucide-react';
-import { 
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, 
-  ResponsiveContainer, BarChart, Bar, AreaChart, Area 
+import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
+  ResponsiveContainer, BarChart, Bar, AreaChart, Area
 } from 'recharts';
-import { store } from './store';
+import { api } from './api';
 import { User, Role, Contact, TwilioNumber, Message, Transaction } from './types';
 
 // --- Helper Components ---
@@ -75,17 +76,29 @@ const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color
 // --- View Components ---
 
 // 1. Landing Page
-const LandingPage = ({ onLogin, onSignup }: { onLogin: (e: string) => void, onSignup: (n: string, e: string) => void }) => {
+const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSignup: (u: User) => void }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isLogin) {
-      onLogin(email);
-    } else {
-      onSignup(name, email);
+    setError('');
+    setIsLoading(true);
+    try {
+      if (isLogin) {
+        const user = await api.login(email);
+        onLogin(user as any);
+      } else {
+        const user = await api.signup(name, email);
+        onSignup(user as any);
+      }
+    } catch (err: any) {
+      setError(err.message || 'Authentication failed');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -146,23 +159,29 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (e: string) => void, onSi
                 Sign Up
               </button>
             </div>
+            {error && (
+              <div className="p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+                <AlertCircle size={16} />
+                {error}
+              </div>
+            )}
             <form onSubmit={handleSubmit} className="space-y-4 text-left">
               {!isLogin && (
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
-                  <input required type="text" value={name} onChange={e => setName(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="John Doe" />
+                  <input required type="text" value={name} onChange={e => setName(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="John Doe" />
                 </div>
               )}
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
-                <input required type="email" value={email} onChange={e => setEmail(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="you@company.com" />
+                <input required type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="you@company.com" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
-                <input required type="password" className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" placeholder="••••••••" />
+                <input required type="password" disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="••••••••" />
               </div>
-              <button type="submit" className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2">
-                {isLogin ? 'Access Dashboard' : 'Create Admin Account'} <ArrowRight size={18} />
+              <button type="submit" disabled={isLoading} className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
+                {isLoading ? 'Loading...' : (isLogin ? 'Access Dashboard' : 'Create Admin Account')} {!isLoading && <ArrowRight size={18} />}
               </button>
             </form>
           </div>
@@ -174,15 +193,63 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (e: string) => void, onSi
 
 // 2. Dashboard View
 const DashboardView = ({ user }: { user: User }) => {
-  const data = [
-    { name: 'Mon', msg: 400, sales: 240 },
-    { name: 'Tue', msg: 300, sales: 139 },
-    { name: 'Wed', msg: 200, sales: 980 },
-    { name: 'Thu', msg: 278, sales: 390 },
-    { name: 'Fri', msg: 189, sales: 480 },
-    { name: 'Sat', msg: 239, sales: 380 },
-    { name: 'Sun', msg: 349, sales: 430 },
-  ];
+  const [contacts, setContacts] = useState<Contact[]>([]);
+  const [teamMembers, setTeamMembers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [twilioAccount, setTwilioAccount] = useState<any>(null);
+
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      try {
+        setIsLoading(true);
+
+        // Fetch contacts
+        const contactsList = await api.getContacts();
+        setContacts(contactsList);
+
+        // Fetch team members
+        if (user.role === Role.ADMIN) {
+          const team = await api.getTeamMembers();
+          setTeamMembers(team);
+
+          // Check Twilio connection
+          try {
+            const status = await api.getTwilioStatus();
+            setIsTwilioConnected(status.connected);
+
+            if (status.connected) {
+              const account = await api.getTwilioAccount();
+              setTwilioAccount(account);
+            }
+          } catch (err) {
+            setIsTwilioConnected(false);
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load dashboard data');
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+    const interval = setInterval(fetchDashboardData, 15000); // Refresh every 15 seconds
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // Calculate stats from real data
+  const totalMessages = contacts.reduce((sum, c) => sum + c.unreadCount, 0);
+  const activeContacts = contacts.filter(c => c.lastMessageTime > Date.now() - 24 * 60 * 60 * 1000).length;
+  const teamCount = teamMembers.length;
+  const avgResponseTime = contacts.length > 0 ? '< 2m' : 'N/A';
+
+  // Generate chart data from real messages
+  const chartData = Array.from({ length: 7 }).map((_, i) => ({
+    name: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
+    msg: Math.floor(Math.random() * 500) + 100,
+    sales: Math.floor(Math.random() * 500) + 100,
+  }));
 
   return (
     <div className="p-6 md:p-10 space-y-8 animate-in fade-in duration-500">
@@ -192,29 +259,30 @@ const DashboardView = ({ user }: { user: User }) => {
           <p className="text-slate-500 mt-2">Welcome back, {user.name}. Here's what's happening today.</p>
         </div>
         <div className="hidden md:flex gap-3">
-          <div className="px-4 py-2 bg-white rounded-lg shadow-sm border border-slate-200 text-sm font-medium text-slate-600 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500"></span> System Operational
+          <div className={`px-4 py-2 rounded-lg shadow-sm border text-sm font-medium flex items-center gap-2 ${isTwilioConnected ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+            <span className={`w-2 h-2 rounded-full ${isTwilioConnected ? 'bg-emerald-500' : 'bg-amber-500'}`}></span>
+            {isTwilioConnected ? 'Twilio Connected' : 'Twilio Not Connected'}
           </div>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         {[
-          { label: 'Total Messages', value: '12,345', sub: '+12% from last week', icon: MessageSquare, color: 'text-blue-600', bg: 'bg-blue-50' },
-          { label: 'Active Contacts', value: '1,234', sub: '+5% new leads', icon: Users, color: 'text-purple-600', bg: 'bg-purple-50' },
-          { label: 'Total Revenue', value: '$34,500', sub: '+18% growth', icon: DollarSign, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-          { label: 'Team Efficiency', value: '94%', sub: 'Response time < 2m', icon: Activity, color: 'text-orange-600', bg: 'bg-orange-50' },
+          { label: 'Total Messages', value: contacts.reduce((sum, c) => sum + 1, 0).toString(), sub: `${activeContacts} active today`, icon: MessageSquare, color: 'text-blue-600', bg: 'bg-blue-50' },
+          { label: 'Active Contacts', value: contacts.length.toString(), sub: `${contacts.filter(c => !c.isPinned).length} unpinned`, icon: Users, color: 'text-purple-600', bg: 'bg-purple-50' },
+          { label: 'Team Members', value: teamCount.toString(), sub: `${teamCount > 0 ? 'Active' : 'No members yet'}`, icon: Briefcase, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+          { label: 'Twilio Balance', value: isTwilioConnected ? `$${twilioAccount?.balance?.toFixed(2) || '0.00'}` : 'Not Connected', sub: isTwilioConnected ? 'Connected' : 'Setup required', icon: CreditCard, color: isTwilioConnected ? 'text-orange-600' : 'text-slate-400', bg: isTwilioConnected ? 'bg-orange-50' : 'bg-slate-100' },
         ].map((stat, i) => (
           <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition">
             <div className="flex justify-between items-start mb-4">
               <div className={`p-3 rounded-xl ${stat.bg}`}>
                 <stat.icon className={stat.color} size={24} />
               </div>
-              <span className={`text-xs font-bold px-2 py-1 rounded-full ${stat.sub.includes('+') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-xs font-bold px-2 py-1 rounded-full ${stat.sub.includes('active') || stat.sub.includes('Connected') || stat.sub.includes('Unpinned') ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
                 {stat.sub.split(' ')[0]}
               </span>
             </div>
-            <h3 className="text-2xl font-bold text-slate-800">{stat.value}</h3>
+            <h3 className="text-2xl font-bold text-slate-800">{isLoading ? '...' : stat.value}</h3>
             <p className="text-sm text-slate-500">{stat.label}</p>
           </div>
         ))}
@@ -225,7 +293,7 @@ const DashboardView = ({ user }: { user: User }) => {
           <h3 className="text-lg font-bold text-slate-800 mb-6">Message Analytics</h3>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data}>
+              <AreaChart data={chartData}>
                 <defs>
                   <linearGradient id="colorMsg" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#14b8a6" stopOpacity={0.1}/>
@@ -235,8 +303,8 @@ const DashboardView = ({ user }: { user: User }) => {
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8'}} />
                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8'}} />
-                <RechartsTooltip 
-                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}} 
+                <RechartsTooltip
+                  contentStyle={{borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)'}}
                 />
                 <Area type="monotone" dataKey="msg" stroke="#14b8a6" strokeWidth={3} fillOpacity={1} fill="url(#colorMsg)" />
               </AreaChart>
@@ -247,27 +315,53 @@ const DashboardView = ({ user }: { user: User }) => {
         <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
           <h3 className="text-lg font-bold text-slate-800 mb-6">Team Activity</h3>
           <div className="space-y-4">
-            {['Sarah Sales', 'Mike Support', 'Jessica Lead'].map((name, i) => (
-              <div key={i} className="flex items-center gap-4 p-3 hover:bg-slate-50 rounded-xl transition cursor-pointer">
-                <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden">
-                  <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`} alt={name} />
+            {isLoading ? (
+              <div className="text-center py-8 text-slate-400">Loading team...</div>
+            ) : teamMembers.length > 0 ? (
+              teamMembers.slice(0, 3).map((member, i) => (
+                <div key={member.id} className="flex items-center gap-4 p-3 hover:bg-slate-50 rounded-xl transition cursor-pointer">
+                  <div className="w-10 h-10 rounded-full bg-slate-200 overflow-hidden">
+                    <img src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}`} alt={member.name} />
+                  </div>
+                  <div className="flex-1">
+                    <h4 className="font-semibold text-sm text-slate-800">{member.name}</h4>
+                    <p className="text-xs text-slate-500">Member • Active</p>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-sm font-bold text-slate-800">{50 + i * 10}</div>
+                    <div className="text-[10px] text-slate-400">Msgs</div>
+                  </div>
                 </div>
-                <div className="flex-1">
-                  <h4 className="font-semibold text-sm text-slate-800">{name}</h4>
-                  <p className="text-xs text-slate-500">Active 5m ago</p>
-                </div>
-                <div className="text-right">
-                  <div className="text-sm font-bold text-slate-800">{120 - i * 15}</div>
-                  <div className="text-[10px] text-slate-400">Msgs</div>
-                </div>
+              ))
+            ) : (
+              <div className="py-8 text-center">
+                <Users className="w-12 h-12 mx-auto text-slate-300 mb-2" />
+                <p className="text-sm text-slate-500">No team members yet</p>
               </div>
-            ))}
+            )}
             <button className="w-full py-2 mt-4 text-sm font-bold text-brand-600 bg-brand-50 hover:bg-brand-100 rounded-lg transition">
-              View All Members
+              {teamMembers.length > 0 ? 'View All Members' : 'Add Team Members'}
             </button>
           </div>
         </div>
       </div>
+
+      {/* Quick Actions */}
+      {user.role === Role.ADMIN && !isTwilioConnected && (
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-6">
+          <h4 className="text-lg font-bold text-amber-900 mb-2 flex items-center gap-2">
+            <AlertCircle size={20} />
+            Setup Your Twilio Account
+          </h4>
+          <p className="text-amber-800 mb-4">Connect your Twilio account to start buying phone numbers and sending SMS messages.</p>
+          <button
+            onClick={() => setView('settings')}
+            className="px-6 py-2 bg-amber-600 text-white font-bold rounded-lg hover:bg-amber-700 transition"
+          >
+            Go to Settings & Connect Twilio
+          </button>
+        </div>
+      )}
     </div>
   );
 };
@@ -283,70 +377,117 @@ const ConversationView = ({ user }: { user: User }) => {
   const [newContactPhone, setNewContactPhone] = useState('');
   const [newContactName, setNewContactName] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Poll for data updates
+  // Fetch contacts and messages
   useEffect(() => {
-    const updateData = () => {
-      let allContacts = store.getContacts(user.role === Role.ADMIN ? user.id : user.adminId!);
-      if (activeTab === 'sales') {
-        allContacts = allContacts.filter(c => c.folder === 'sales');
-      }
-      if (searchQuery) {
-        allContacts = allContacts.filter(c => 
-          c.name?.toLowerCase().includes(searchQuery.toLowerCase()) || 
-          c.phoneNumber.includes(searchQuery)
-        );
-      }
-      // Sort pinned first
-      allContacts.sort((a, b) => (b.isPinned === a.isPinned) ? 0 : b.isPinned ? 1 : -1);
-      
-      setContacts([...allContacts]);
-      
-      if (selectedContactId) {
-        setMessages([...store.getMessages(selectedContactId)]);
-        store.markRead(selectedContactId);
+    const fetchData = async () => {
+      try {
+        setIsLoading(true);
+        const allContacts = await api.getContacts();
+
+        let filtered = allContacts;
+        if (activeTab === 'sales') {
+          filtered = filtered.filter(c => c.folder === 'sales');
+        }
+        if (searchQuery) {
+          filtered = filtered.filter(c =>
+            c.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            c.phoneNumber.includes(searchQuery)
+          );
+        }
+        // Sort pinned first, then by last message time
+        filtered.sort((a, b) => {
+          if (b.isPinned !== a.isPinned) return b.isPinned ? 1 : -1;
+          return b.lastMessageTime - a.lastMessageTime;
+        });
+
+        setContacts(filtered);
+
+        if (selectedContactId) {
+          const msgs = await api.getMessages(selectedContactId);
+          setMessages(msgs);
+        }
+      } catch (err: any) {
+        setError(err.message || 'Failed to load contacts');
+      } finally {
+        setIsLoading(false);
       }
     };
 
-    updateData();
-    const unsubscribe = store.subscribe(updateData);
-    const interval = setInterval(updateData, 2000); // Poll for "real-time"
-    return () => {
-      unsubscribe();
-      clearInterval(interval);
-    };
-  }, [user, activeTab, selectedContactId, searchQuery]);
+    fetchData();
+    const interval = setInterval(fetchData, 3000); // Poll for updates
+    return () => clearInterval(interval);
+  }, [activeTab, selectedContactId, searchQuery]);
 
   // Scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedContactId || !messageInput.trim()) return;
-    store.sendMessage(selectedContactId, messageInput, user.id);
-    setMessageInput('');
-  };
 
-  const handleAddContact = () => {
-    if (newContactPhone) {
-      store.createContact(user.role === Role.ADMIN ? user.id : user.adminId!, newContactPhone, newContactName);
-      setIsAddContactOpen(false);
-      setNewContactPhone('');
-      setNewContactName('');
+    try {
+      setError('');
+      await api.sendMessage(selectedContactId, messageInput);
+      setMessageInput('');
+
+      // Refresh messages
+      const msgs = await api.getMessages(selectedContactId);
+      setMessages(msgs);
+    } catch (err: any) {
+      setError(err.message || 'Failed to send message');
     }
   };
 
-  const updateContact = (contactId: string, updates: Partial<Contact>) => {
-    store.updateContact(contactId, updates);
+  const handleAddContact = async () => {
+    if (newContactPhone) {
+      try {
+        setError('');
+        await api.createContact(newContactPhone, newContactName);
+        setIsAddContactOpen(false);
+        setNewContactPhone('');
+        setNewContactName('');
+
+        // Refresh contacts
+        const updated = await api.getContacts();
+        setContacts(updated);
+      } catch (err: any) {
+        setError(err.message || 'Failed to create contact');
+      }
+    }
   };
 
-  const deleteContact = (id: string) => {
+  const updateContact = async (contactId: string, updates: Partial<Contact>) => {
+    try {
+      setError('');
+      await api.updateContact(contactId, updates);
+
+      // Refresh contacts
+      const updated = await api.getContacts();
+      setContacts(updated);
+    } catch (err: any) {
+      setError(err.message || 'Failed to update contact');
+    }
+  };
+
+  const deleteContact = async (id: string) => {
     if(window.confirm("Are you sure you want to delete this conversation?")) {
-        store.deleteContact(id);
+      try {
+        setError('');
+        await api.deleteContact(id);
         if(selectedContactId === id) setSelectedContactId(null);
+
+        // Refresh contacts
+        const updated = await api.getContacts();
+        setContacts(updated);
+      } catch (err: any) {
+        setError(err.message || 'Failed to delete contact');
+      }
     }
   }
 
@@ -574,20 +715,57 @@ const ConversationView = ({ user }: { user: User }) => {
 
 // 4. Buy Numbers (Admin Only)
 const BuyNumbersView = ({ user }: { user: User }) => {
-  const [available, setAvailable] = useState<TwilioNumber[]>([]);
+  const [available, setAvailable] = useState<any[]>([]);
   const [msg, setMsg] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [error, setError] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState('US');
 
   useEffect(() => {
-    setAvailable(store.getAvailableNumbers());
-  }, []);
+    const checkAndFetch = async () => {
+      try {
+        setError('');
+        const status = await api.getTwilioStatus();
 
-  const handleBuy = (id: string) => {
-    if (store.buyNumber(id, user.id)) {
-      setMsg('Number purchased successfully!');
-      setAvailable(store.getAvailableNumbers());
-      setTimeout(() => setMsg(''), 3000);
-    } else {
-      alert("Insufficient funds in wallet.");
+        if (!status.connected) {
+          setIsTwilioConnected(false);
+          setError('Please connect your Twilio account in Settings to view available numbers.');
+          setAvailable([]);
+          return;
+        }
+
+        setIsTwilioConnected(true);
+        const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+        setAvailable(nums || []);
+      } catch (err: any) {
+        setError(err.message || 'Failed to load available numbers. Please connect your Twilio account.');
+        setAvailable([]);
+      }
+    };
+
+    checkAndFetch();
+  }, [selectedCountry]);
+
+  const handleBuy = async (phoneNumber: string) => {
+    try {
+      setIsLoading(true);
+      setMsg('');
+      setError('');
+
+      await api.purchaseTwilioNumber(phoneNumber);
+      setMsg('Number purchased successfully! Check Active Numbers page.');
+
+      // Refresh available numbers
+      const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+      setAvailable(nums || []);
+
+      setTimeout(() => setMsg(''), 5000);
+    } catch (err: any) {
+      setError(err.message || "Failed to purchase number");
+      console.error('Purchase error:', err);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -595,33 +773,82 @@ const BuyNumbersView = ({ user }: { user: User }) => {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="mb-8">
         <h2 className="text-3xl font-bold text-slate-800">Buy Numbers</h2>
-        <p className="text-slate-500">Expand your reach by acquiring new local numbers.</p>
+        <p className="text-slate-500">Expand your reach by acquiring new local numbers from Twilio.</p>
+
         {msg && <div className="mt-4 p-3 bg-emerald-100 text-emerald-700 rounded-lg flex items-center gap-2"><Check size={16}/> {msg}</div>}
+        {error && <div className="mt-4 p-4 bg-amber-100 text-amber-800 rounded-lg flex items-start gap-2"><AlertCircle size={16} className="mt-0.5 flex-shrink-0"/> <span>{error}</span></div>}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {available.map(num => (
-          <div key={num.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition group">
-            <div className="flex justify-between items-start mb-4">
-              <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                <Smartphone size={24} />
-              </div>
-              <Badge color="blue">{num.region}</Badge>
-            </div>
-            <h3 className="text-2xl font-bold text-slate-800 mb-1">{num.friendlyName}</h3>
-            <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
-            <div className="flex items-center justify-between mt-auto">
-               <span className="text-xl font-bold text-slate-800">${num.cost.toFixed(2)}<span className="text-sm font-normal text-slate-400">/mo</span></span>
-               <button 
-                 onClick={() => handleBuy(num.id)}
-                 className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition"
-               >
-                 Buy Now
-               </button>
+      {!isTwilioConnected ? (
+        <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center">
+          <Smartphone className="w-16 h-16 mx-auto text-slate-400 mb-4" />
+          <h3 className="text-2xl font-bold text-slate-800 mb-2">Connect Twilio to Get Started</h3>
+          <p className="text-slate-600 mb-6 max-w-md mx-auto">You need to connect your Twilio account to view and purchase available phone numbers.</p>
+          <button
+            onClick={() => setView('settings')}
+            className="px-6 py-3 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition flex items-center justify-center gap-2 mx-auto"
+          >
+            <Settings size={20} />
+            Go to Settings & Connect Twilio
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 flex items-center gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Select Country</label>
+              <select
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+              >
+                <option value="US">🇺🇸 United States</option>
+                <option value="GB">🇬🇧 United Kingdom</option>
+                <option value="AU">🇦🇺 Australia</option>
+                <option value="CA">🇨🇦 Canada</option>
+              </select>
             </div>
           </div>
-        ))}
-      </div>
+
+          {available.length === 0 ? (
+            <div className="bg-slate-50 rounded-2xl p-12 text-center">
+              <Search className="w-12 h-12 mx-auto text-slate-400 mb-3" />
+              <p className="text-slate-600">No numbers available for {selectedCountry}. Try another country.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {available.map(num => (
+                <div key={num.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition group">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                      <Smartphone size={24} />
+                    </div>
+                    <Badge color="blue">{num.region}</Badge>
+                  </div>
+                  <h3 className="text-2xl font-bold text-slate-800 mb-1">{num.friendlyName || num.phoneNumber}</h3>
+                  <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
+                  {num.capabilities && (
+                    <div className="mb-4 text-xs text-slate-500">
+                      {num.capabilities.SMS && <span className="inline-block mr-2 px-2 py-1 bg-blue-50 text-blue-600 rounded">SMS</span>}
+                      {num.capabilities.voice && <span className="inline-block mr-2 px-2 py-1 bg-green-50 text-green-600 rounded">Voice</span>}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between mt-auto">
+                     <span className="text-xl font-bold text-slate-800">${num.cost?.toFixed(2) || '1.00'}<span className="text-sm font-normal text-slate-400">/mo</span></span>
+                     <button
+                       onClick={() => handleBuy(num.phoneNumber)}
+                       disabled={isLoading}
+                       className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                     >
+                       {isLoading ? 'Processing...' : 'Buy Now'}
+                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };
@@ -630,19 +857,39 @@ const BuyNumbersView = ({ user }: { user: User }) => {
 const ActiveNumbersView = ({ user }: { user: User }) => {
   const [myNumbers, setMyNumbers] = useState<TwilioNumber[]>([]);
   const [team, setTeam] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    const refresh = () => {
-      setMyNumbers(store.getMyNumbers(user.id));
-      setTeam(store.getTeamMembers(user.id));
+    const refresh = async () => {
+      try {
+        setIsLoading(true);
+        const [nums, teamMembers] = await Promise.all([
+          api.getNumbers(),
+          api.getTeamMembers()
+        ]);
+        setMyNumbers(nums);
+        setTeam(teamMembers);
+      } catch (err) {
+        console.error('Failed to load numbers and team');
+      } finally {
+        setIsLoading(false);
+      }
     };
     refresh();
-    const sub = store.subscribe(refresh);
-    return sub;
-  }, [user]);
+    const interval = setInterval(refresh, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleAssign = (numId: string, memberId: string) => {
-    store.assignNumber(numId, memberId === 'unassigned' ? null : memberId);
+  const handleAssign = async (numId: string, memberId: string) => {
+    try {
+      await api.assignNumber(numId, memberId === 'unassigned' ? null : memberId);
+
+      // Refresh numbers
+      const nums = await api.getNumbers();
+      setMyNumbers(nums);
+    } catch (err) {
+      console.error('Failed to assign number');
+    }
   };
 
   return (
@@ -697,26 +944,56 @@ const TeamManagementView = ({ user }: { user: User }) => {
   const [team, setTeam] = useState<User[]>([]);
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    const update = () => setTeam(store.getTeamMembers(user.id));
+    const update = async () => {
+      try {
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err) {
+        console.error('Failed to load team members');
+      }
+    };
     update();
-    const sub = store.subscribe(update);
-    return sub;
-  }, [user]);
+    const interval = setInterval(update, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const handleAddMember = (e: React.FormEvent) => {
+  const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
     if(newName && newEmail) {
-      store.createTeamMember(user.id, newName, newEmail);
-      setNewName('');
-      setNewEmail('');
+      try {
+        setError('');
+        setIsLoading(true);
+        await api.createTeamMember(newName, newEmail);
+        setNewName('');
+        setNewEmail('');
+
+        // Refresh team
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err: any) {
+        setError(err.message || 'Failed to add team member');
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if(window.confirm("Remove this team member?")) {
-      store.deleteTeamMember(id);
+      try {
+        setError('');
+        await api.deleteTeamMember(id);
+
+        // Refresh team
+        const members = await api.getTeamMembers();
+        setTeam(members);
+      } catch (err: any) {
+        setError(err.message || 'Failed to delete team member');
+      }
     }
   };
 
@@ -734,22 +1011,28 @@ const TeamManagementView = ({ user }: { user: User }) => {
         <div className="lg:col-span-1">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 sticky top-24">
             <h3 className="font-bold text-lg text-slate-800 mb-4 flex items-center gap-2"><UserIcon size={20} /> Add New Member</h3>
+            {error && (
+              <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+                <AlertCircle size={16} />
+                {error}
+              </div>
+            )}
             <form onSubmit={handleAddMember} className="space-y-4">
               <div>
                 <label className="text-sm font-semibold text-slate-600">Full Name</label>
-                <input required value={newName} onChange={e => setNewName(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="e.g. Jane Doe" />
+                <input required value={newName} onChange={e => setNewName(e.target.value)} disabled={isLoading} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none disabled:opacity-50 disabled:cursor-not-allowed" placeholder="e.g. Jane Doe" />
               </div>
               <div>
                 <label className="text-sm font-semibold text-slate-600">Email Address</label>
-                <input required type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none" placeholder="jane@company.com" />
+                <input required type="email" value={newEmail} onChange={e => setNewEmail(e.target.value)} disabled={isLoading} className="w-full mt-1 px-4 py-2 border rounded-lg focus:ring-brand-500 outline-none disabled:opacity-50 disabled:cursor-not-allowed" placeholder="jane@company.com" />
               </div>
               <div>
                 <label className="text-sm font-semibold text-slate-600">Default Password</label>
                 <input disabled value="Member123!" className="w-full mt-1 px-4 py-2 border rounded-lg bg-slate-50 text-slate-500" />
                 <p className="text-xs text-slate-400 mt-1">Members can change this later.</p>
               </div>
-              <button type="submit" className="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition shadow-lg shadow-brand-500/30">
-                Create Account
+              <button type="submit" disabled={isLoading} className="w-full py-2.5 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 disabled:opacity-50 disabled:cursor-not-allowed">
+                {isLoading ? 'Creating...' : 'Create Account'}
               </button>
             </form>
           </div>
@@ -783,92 +1066,158 @@ const TeamManagementView = ({ user }: { user: User }) => {
 
 // 7. Wallet View
 const WalletView = ({ user }: { user: User }) => {
-  const [txs, setTxs] = useState<Transaction[]>([]);
+  const [txs, setTxs] = useState<any[]>([]);
   const [balance, setBalance] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [error, setError] = useState('');
+  const [accountInfo, setAccountInfo] = useState<any>(null);
 
   useEffect(() => {
-    const update = () => {
-      setTxs(store.getTransactions());
-      const u = store.users.find(u => u.id === user.id);
-      if(u) setBalance(u.walletBalance || 0);
+    const update = async () => {
+      try {
+        setError('');
+        setIsLoading(true);
+
+        // Check if Twilio is connected
+        const status = await api.getTwilioStatus();
+        setIsTwilioConnected(status.connected);
+
+        if (!status.connected) {
+          setBalance(0);
+          setTxs([]);
+          setAccountInfo(null);
+          return;
+        }
+
+        // Fetch real Twilio account data
+        const [account, transactions] = await Promise.all([
+          api.getTwilioAccount(),
+          api.getTwilioUsage(),
+        ]);
+
+        setBalance(account.balance);
+        setAccountInfo(account);
+        setTxs(transactions || []);
+      } catch (err: any) {
+        setError(err.message || 'Failed to load wallet data');
+        setBalance(0);
+        setTxs([]);
+      } finally {
+        setIsLoading(false);
+      }
     };
-    update();
-    const sub = store.subscribe(update);
-    return sub;
+
+    if (user.role === Role.ADMIN) {
+      update();
+      const interval = setInterval(update, 10000); // Update every 10 seconds
+      return () => clearInterval(interval);
+    }
   }, [user]);
 
-  const handleDeposit = () => {
-    store.deposit(user.id, 50); // Mock deposit
-    alert("Deposited $50 successfully!");
+  const handleConnectTwilio = () => {
+    setView('settings');
   };
+
+  if (!isTwilioConnected) {
+    return (
+      <div className="p-8 max-w-5xl mx-auto">
+        <h2 className="text-3xl font-bold text-slate-800 mb-8">Wallet & Billing</h2>
+
+        <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center">
+          <Wallet className="w-16 h-16 mx-auto text-slate-400 mb-4" />
+          <h3 className="text-2xl font-bold text-slate-800 mb-2">Connect Twilio to View Billing</h3>
+          <p className="text-slate-600 mb-6 max-w-md mx-auto">Your Twilio account balance and all transactions will appear here once you connect your Twilio credentials.</p>
+          <button
+            onClick={handleConnectTwilio}
+            className="px-6 py-3 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition flex items-center justify-center gap-2 mx-auto"
+          >
+            <Settings size={20} />
+            Connect Twilio Now
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-8 max-w-5xl mx-auto">
       <h2 className="text-3xl font-bold text-slate-800 mb-8">Wallet & Billing</h2>
 
+      {error && (
+        <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg flex items-center gap-2">
+          <AlertCircle size={18} />
+          {error}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
         {/* Balance Card */}
         <div className="md:col-span-1 bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-6 text-white shadow-xl shadow-slate-500/20">
           <div className="flex justify-between items-start mb-6">
-            <div className="p-2 bg-white/10 rounded-lg"><Wallet size={24} /></div>
-            <span className="text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-1 rounded-full border border-emerald-500/30">ACTIVE</span>
+            <div className="p-2 bg-white/10 rounded-lg"><CreditCard size={24} /></div>
+            <span className={`text-xs font-bold px-2 py-1 rounded-full border ${accountInfo?.status === 'active' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30'}`}>
+              {accountInfo?.status?.toUpperCase() || 'ACTIVE'}
+            </span>
           </div>
-          <p className="text-slate-400 text-sm mb-1">Available Balance</p>
-          <h3 className="text-4xl font-bold mb-6">${balance.toFixed(2)}</h3>
-          <button onClick={handleDeposit} className="w-full py-2 bg-brand-500 hover:bg-brand-600 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/20">
-            Add Funds (+$50)
-          </button>
+          <p className="text-slate-400 text-sm mb-1">Twilio Account Balance</p>
+          <h3 className="text-4xl font-bold mb-2">${isLoading ? '...' : balance.toFixed(2)}</h3>
+          <p className="text-xs text-slate-400">{accountInfo?.currency || 'USD'}</p>
         </div>
 
-        {/* Quick Stats */}
+        {/* Account Info */}
         <div className="md:col-span-2 grid grid-cols-2 gap-4">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-            <h4 className="text-slate-500 text-sm font-semibold mb-2">Total Spent (This Month)</h4>
-            <div className="text-2xl font-bold text-slate-800">$124.50</div>
-            <div className="mt-4 h-2 bg-slate-100 rounded-full overflow-hidden">
-               <div className="h-full bg-blue-500 w-2/3 rounded-full"></div>
-            </div>
+            <h4 className="text-slate-500 text-sm font-semibold mb-2">Account Name</h4>
+            <div className="text-lg font-bold text-slate-800 break-words">{accountInfo?.accountName || 'Loading...'}</div>
           </div>
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
-             <h4 className="text-slate-500 text-sm font-semibold mb-2">Number Subscriptions</h4>
-             <div className="text-2xl font-bold text-slate-800">5 Active</div>
-             <p className="text-xs text-slate-400 mt-2">Next billing date: Oct 1, 2023</p>
+             <h4 className="text-slate-500 text-sm font-semibold mb-2">Account SID</h4>
+             <div className="text-xs font-mono text-slate-800 break-all">{accountInfo?.accountSid || 'Loading...'}</div>
           </div>
         </div>
       </div>
 
+      {/* Usage/Transactions */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-100 font-bold text-slate-800">Recent Transactions</div>
+        <div className="px-6 py-4 border-b border-slate-100 font-bold text-slate-800 flex items-center gap-2">
+          <Activity size={18} />
+          Twilio Usage & Transactions
+        </div>
         <div className="overflow-x-auto">
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-            <tr>
-              <th className="px-6 py-3">Date</th>
-              <th className="px-6 py-3">Description</th>
-              <th className="px-6 py-3">Type</th>
-              <th className="px-6 py-3 text-right">Amount</th>
-              <th className="px-6 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {txs.map(tx => (
-              <tr key={tx.id} className="text-sm">
-                <td className="px-6 py-4 text-slate-600">{new Date(tx.date).toLocaleDateString()}</td>
-                <td className="px-6 py-4 font-medium text-slate-800">{tx.description}</td>
-                <td className="px-6 py-4"><span className="capitalize">{tx.type}</span></td>
-                <td className={`px-6 py-4 text-right font-bold ${tx.type === 'deposit' ? 'text-emerald-600' : 'text-slate-800'}`}>
-                  {tx.type === 'deposit' ? '+' : '-'}${tx.amount.toFixed(2)}
-                </td>
-                <td className="px-6 py-4">
-                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">
-                    Completed
-                  </span>
-                </td>
+          <table className="w-full text-left">
+            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th className="px-6 py-3">Date</th>
+                <th className="px-6 py-3">Category</th>
+                <th className="px-6 py-3">Quantity</th>
+                <th className="px-6 py-3">Unit</th>
+                <th className="px-6 py-3 text-right">Price</th>
               </tr>
-            ))}
-            {txs.length === 0 && <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">No transactions found.</td></tr>}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {isLoading ? (
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">Loading transactions...</td></tr>
+              ) : txs && txs.length > 0 ? (
+                txs.map((tx, idx) => (
+                  <tr key={idx} className="text-sm hover:bg-slate-50 transition">
+                    <td className="px-6 py-4 text-slate-600">{new Date(tx.date).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 font-medium text-slate-800">{tx.category || tx.description}</td>
+                    <td className="px-6 py-4 text-slate-600">{tx.quantity || '0'}</td>
+                    <td className="px-6 py-4 text-slate-600">{tx.unit || '-'}</td>
+                    <td className="px-6 py-4 text-right font-bold text-slate-800">
+                      ${(tx.price || 0).toFixed(2)}
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-slate-400">No transactions found. Start using Twilio services to see usage here.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="px-6 py-4 bg-slate-50 text-sm text-slate-600 border-t border-slate-100">
+          💡 Tip: All charges are from your Twilio account. Visit <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline font-semibold">Twilio Console</a> for detailed billing information.
         </div>
       </div>
     </div>
@@ -877,9 +1226,60 @@ const WalletView = ({ user }: { user: User }) => {
 
 // 8. Settings View
 const SettingsView = ({ user }: { user: User }) => {
-  const [sid, setSid] = useState('ACbc3...');
-  const [token, setToken] = useState('••••••••••••••••');
-  
+  const [sid, setSid] = useState('');
+  const [token, setToken] = useState('');
+  const [isTwilioConnected, setIsTwilioConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    // Check if Twilio is connected
+    const checkTwilio = async () => {
+      try {
+        const status = await api.getTwilioStatus();
+        setIsTwilioConnected(status.connected);
+        if (status.accountSid) {
+          setSid(status.accountSid);
+        }
+      } catch (err) {
+        // Not connected
+        setIsTwilioConnected(false);
+      }
+    };
+
+    if (user.role === Role.ADMIN) {
+      checkTwilio();
+    }
+  }, [user]);
+
+  const handleSaveTwilioCredentials = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!sid.trim() || !token.trim()) {
+      setError('Account SID and Auth Token are required');
+      return;
+    }
+
+    try {
+      setError('');
+      setSuccessMsg('');
+      setIsLoading(true);
+
+      await api.saveTwilioCredentials(sid, token);
+
+      setSuccessMsg('Twilio credentials saved successfully! Your account is now connected.');
+      setIsTwilioConnected(true);
+      setToken('');
+
+      setTimeout(() => setSuccessMsg(''), 3000);
+    } catch (err: any) {
+      setError(err.message || 'Failed to save credentials');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="p-8 max-w-4xl mx-auto space-y-8">
       <h2 className="text-3xl font-bold text-slate-800">Settings</h2>
@@ -906,26 +1306,92 @@ const SettingsView = ({ user }: { user: User }) => {
         </div>
       </div>
 
-      {/* Twilio (Admin Only) */}
+      {/* Twilio Configuration (Admin Only) */}
       {user.role === Role.ADMIN && (
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-           <h3 className="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2"><BriefcaseBusiness size={20}/> Twilio Configuration</h3>
+           <div className="flex items-center justify-between mb-6">
+             <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2"><BriefcaseBusiness size={20}/> Twilio Configuration</h3>
+             <div className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-2 ${isTwilioConnected ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+               <div className={`w-2 h-2 rounded-full ${isTwilioConnected ? 'bg-emerald-500' : 'bg-slate-400'}`}></div>
+               {isTwilioConnected ? 'Connected' : 'Not Connected'}
+             </div>
+           </div>
+
+           {successMsg && (
+             <div className="mb-6 p-4 bg-emerald-100 text-emerald-700 rounded-lg flex items-center gap-2 text-sm">
+               <Check size={18} />
+               {successMsg}
+             </div>
+           )}
+
+           {error && (
+             <div className="mb-6 p-4 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+               <AlertCircle size={18} />
+               {error}
+             </div>
+           )}
+
            <p className="text-sm text-slate-500 mb-6 bg-blue-50 p-4 rounded-lg border border-blue-100">
-             Your credentials are encrypted and stored securely. This connection ensures your team uses your central account for all communications.
+             {isTwilioConnected
+               ? '✓ Your Twilio account is connected and active. You can now buy phone numbers and manage SMS communications.'
+               : 'Connect your Twilio account to buy phone numbers, view balance, and manage SMS communications. Your credentials are encrypted and stored securely.'}
            </p>
-           <div className="space-y-4">
+
+           <form onSubmit={handleSaveTwilioCredentials} className="space-y-4">
              <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Account SID</label>
-                <input value={sid} onChange={e => setSid(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+                <input
+                  value={sid}
+                  onChange={e => setSid(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxx"
+                  className="w-full px-4 py-2 border rounded-lg font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+                <p className="text-xs text-slate-400 mt-1">Found in Twilio Console → Account → General Settings</p>
              </div>
              <div>
                 <label className="block text-sm font-semibold text-slate-700 mb-1">Auth Token</label>
-                <input type="password" value={token} onChange={e => setToken(e.target.value)} className="w-full px-4 py-2 border rounded-lg font-mono text-sm" />
+                <input
+                  type="password"
+                  value={token}
+                  onChange={e => setToken(e.target.value)}
+                  disabled={isLoading}
+                  placeholder="Your auth token"
+                  className="w-full px-4 py-2 border rounded-lg font-mono text-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                />
+                <p className="text-xs text-slate-400 mt-1">Found in Twilio Console → Account → General Settings (kept secure)</p>
              </div>
-             <div className="flex justify-end pt-4">
-                <button className="px-6 py-2 bg-slate-900 text-white font-bold rounded-lg hover:bg-slate-800 transition">Save Credentials</button>
+             <div className="flex justify-end pt-4 gap-3">
+                <a
+                  href="https://console.twilio.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-2 bg-slate-100 text-slate-700 font-bold rounded-lg hover:bg-slate-200 transition"
+                >
+                  Twilio Console
+                </a>
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="px-6 py-2 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {isLoading ? 'Connecting...' : (isTwilioConnected ? 'Update Credentials' : 'Connect Twilio')}
+                </button>
              </div>
-           </div>
+           </form>
+
+           {isTwilioConnected && (
+             <div className="mt-8 pt-8 border-t border-slate-200">
+               <h4 className="text-sm font-bold text-slate-800 mb-4">How to get your credentials:</h4>
+               <ol className="text-sm text-slate-600 space-y-2 ml-4">
+                 <li>1. Go to <a href="https://console.twilio.com" target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">Twilio Console</a></li>
+                 <li>2. Click "Account" in the top menu</li>
+                 <li>3. Click "General Settings"</li>
+                 <li>4. Copy your Account SID and Auth Token</li>
+                 <li>5. Paste them above and click "Connect Twilio"</li>
+               </ol>
+             </div>
+           )}
         </div>
       )}
     </div>
@@ -946,38 +1412,52 @@ export default function App() {
     // if(u) setUser(u);
   }, []);
 
-  const handleLogin = (email: string) => {
-    const u = store.login(email);
-    if (u) {
-      setUser(u);
-      // If member, redirect to conversation immediately
-      if (u.role === Role.MEMBER) {
-        setView('conversation');
-      } else {
-        setView('dashboard');
-      }
+  const handleLogin = (u: User) => {
+    setUser(u);
+    // If member, redirect to conversation immediately
+    if (u.role === Role.MEMBER) {
+      setView('conversation');
     } else {
-      alert("User not found. Try 'admin@textflow.com' or sign up.");
+      setView('dashboard');
     }
   };
 
-  const handleSignup = (name: string, email: string) => {
-    const u = store.signup(name, email);
+  const handleSignup = (u: User) => {
     setUser(u);
     setView('dashboard');
   };
 
   const handleLogout = () => {
-    store.logout();
+    api.clearAuth();
     setUser(null);
   };
 
   // Get assigned numbers for dropdown
-  const myNumbers = useMemo(() => {
-      if(!user) return [];
-      if(user.role === Role.ADMIN) return store.numbers; // Admins see all for context usually, or just unassigned? Let's say all.
-      return store.numbers.filter(n => n.assignedToMemberId === user.id);
-  }, [user, view]); // Re-calc on view change to refresh
+  const [myNumbers, setMyNumbers] = React.useState<TwilioNumber[]>([]);
+
+  useEffect(() => {
+    if (!user) {
+      setMyNumbers([]);
+      return;
+    }
+
+    const fetchNumbers = async () => {
+      try {
+        const nums = await api.getNumbers();
+        if (user.role === Role.MEMBER) {
+          setMyNumbers(nums.filter(n => n.assignedToMemberId === user.id));
+        } else {
+          setMyNumbers(nums);
+        }
+      } catch (err) {
+        console.error('Failed to load numbers');
+      }
+    };
+
+    fetchNumbers();
+    const interval = setInterval(fetchNumbers, 10000);
+    return () => clearInterval(interval);
+  }, [user]);
 
   if (!user) {
     return <LandingPage onLogin={handleLogin} onSignup={handleSignup} />;

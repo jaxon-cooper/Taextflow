@@ -1,0 +1,216 @@
+import { getDatabase } from '../lib/db';
+import { successResponse, errorResponse, corsResponse } from '../lib/utils';
+import { ObjectId } from 'mongodb';
+import twilio from 'twilio';
+
+export default async (event: any, context: any) => {
+  if (event.httpMethod === 'OPTIONS') {
+    return corsResponse();
+  }
+
+  try {
+    const db = await getDatabase();
+    const userId = event.headers?.['x-user-id'];
+
+    if (!userId) {
+      return errorResponse('Unauthorized', 401);
+    }
+
+    const body = event.body ? JSON.parse(event.body) : {};
+
+    // Save Twilio credentials
+    if (event.httpMethod === 'POST' && body.action === 'save-credentials') {
+      const { accountSid, authToken } = body;
+
+      if (!accountSid || !authToken) {
+        return errorResponse('Account SID and Auth Token are required', 400);
+      }
+
+      try {
+        // Verify credentials by making a test API call
+        const client = twilio(accountSid, authToken);
+        await client.api.accounts(accountSid).fetch();
+
+        // Save credentials to database
+        await db.collection('users').updateOne(
+          { _id: new ObjectId(userId) },
+          {
+            $set: {
+              twilioAccountSid: accountSid,
+              twilioAuthToken: authToken,
+              twilioConnectedAt: new Date(),
+            },
+          }
+        );
+
+        return successResponse({ message: 'Twilio credentials saved successfully' });
+      } catch (err: any) {
+        return errorResponse('Invalid Twilio credentials: ' + err.message, 400);
+      }
+    }
+
+    // Get Twilio account info (balance, usage, etc.)
+    if (event.httpMethod === 'GET' && event.path?.includes('account')) {
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+
+      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+        return errorResponse('Twilio not connected', 400);
+      }
+
+      try {
+        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const account = await client.api.accounts(user.twilioAccountSid).fetch();
+
+        // Fetch balance information
+        const balance = await client.api.accounts(user.twilioAccountSid).balance.fetch();
+
+        return successResponse({
+          accountSid: account.sid,
+          accountName: account.friendlyName,
+          balance: parseFloat(balance.balance as any),
+          currency: balance.currency,
+          connected: true,
+          status: account.status,
+        });
+      } catch (err: any) {
+        return errorResponse('Failed to fetch Twilio account info: ' + err.message, 500);
+      }
+    }
+
+    // Get available phone numbers
+    if (event.httpMethod === 'GET' && event.path?.includes('available-numbers')) {
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+
+      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+        return errorResponse('Twilio not connected', 400);
+      }
+
+      const country = event.queryStringParameters?.country || 'US';
+
+      try {
+        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+
+        // Get available phone numbers
+        const numbers = await client.availablePhoneNumbers.list(country);
+
+        if (!numbers || numbers.length === 0) {
+          return successResponse([]);
+        }
+
+        // Return local numbers
+        const local = numbers.find((n: any) => n.local);
+        if (!local || !local.phoneNumbers) {
+          return successResponse([]);
+        }
+
+        const availableNumbers = local.phoneNumbers.slice(0, 10).map((num: any) => ({
+          id: num.phoneNumber,
+          phoneNumber: num.phoneNumber,
+          friendlyName: num.friendlyName,
+          cost: 1.0, // Default cost, can be customized
+          region: country,
+          isoCountry: num.isoCountry,
+          capabilities: num.capabilities,
+        }));
+
+        return successResponse(availableNumbers);
+      } catch (err: any) {
+        return errorResponse('Failed to fetch available numbers: ' + err.message, 500);
+      }
+    }
+
+    // Purchase a phone number
+    if (event.httpMethod === 'POST' && body.action === 'purchase-number') {
+      const { phoneNumber } = body;
+
+      if (!phoneNumber) {
+        return errorResponse('Phone number is required', 400);
+      }
+
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+
+      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+        return errorResponse('Twilio not connected', 400);
+      }
+
+      try {
+        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+
+        // Purchase the phone number
+        const incomingPhoneNumber = await client.incomingPhoneNumbers.create({
+          phoneNumber: phoneNumber,
+          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/sms`,
+          smsMethod: 'POST',
+          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/call`,
+          voiceMethod: 'POST',
+        });
+
+        // Save to database
+        const savedNumber = {
+          twilioSid: incomingPhoneNumber.sid,
+          phoneNumber: incomingPhoneNumber.phoneNumber,
+          friendlyName: incomingPhoneNumber.friendlyName,
+          adminId: userId,
+          status: 'active',
+          purchasedAt: new Date(),
+          assignedToMemberId: null,
+        };
+
+        const result = await db.collection('numbers').insertOne(savedNumber);
+
+        return successResponse({
+          ...savedNumber,
+          id: result.insertedId.toString(),
+        }, 201);
+      } catch (err: any) {
+        return errorResponse('Failed to purchase number: ' + err.message, 400);
+      }
+    }
+
+    // Get Twilio usage/transactions
+    if (event.httpMethod === 'GET' && event.path?.includes('usage')) {
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+
+      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+        return errorResponse('Twilio not connected', 400);
+      }
+
+      try {
+        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+
+        // Fetch usage records
+        const usageRecords = await client.usage.records.list({ limit: 50 });
+
+        const transactions = usageRecords.map((record: any) => ({
+          id: record.accountSid + '_' + record.category + '_' + record.startDate,
+          category: record.category,
+          description: record.category,
+          price: parseFloat(record.price as any) || 0,
+          quantity: parseFloat(record.quantity as any) || 0,
+          unit: record.unit,
+          date: new Date(record.startDate),
+          type: 'usage',
+        }));
+
+        return successResponse(transactions.reverse());
+      } catch (err: any) {
+        return errorResponse('Failed to fetch usage data: ' + err.message, 500);
+      }
+    }
+
+    // Check if Twilio is connected
+    if (event.httpMethod === 'GET' && event.path?.includes('connected')) {
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+
+      return successResponse({
+        connected: !!(user?.twilioAccountSid && user?.twilioAuthToken),
+        accountSid: user?.twilioAccountSid || null,
+      });
+    }
+
+    return errorResponse('Invalid request', 400);
+  } catch (error) {
+    console.error('Twilio error:', error);
+    return errorResponse('Internal server error', 500);
+  }
+};
