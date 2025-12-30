@@ -72,6 +72,14 @@ export const api = {
 
   // Auth endpoints
   async login(email: string): Promise<User & { token: string }> {
+    if (USE_MOCK_API) {
+      const user = store.login(email);
+      if (!user) throw new Error('User not found');
+      const token = 'mock_' + user.id;
+      this.setAuthToken(token);
+      return { ...user, token } as any;
+    }
+
     const user = await this.makeRequest<User & { token: string }>('/auth', {
       method: 'POST',
       body: JSON.stringify({ action: 'login', email }),
@@ -89,6 +97,13 @@ export const api = {
     email: string,
     password: string = 'Member123!'
   ): Promise<User & { token: string }> {
+    if (USE_MOCK_API) {
+      const user = store.signup(name, email);
+      const token = 'mock_' + user.id;
+      this.setAuthToken(token);
+      return { ...user, token } as any;
+    }
+
     const user = await this.makeRequest<User & { token: string }>('/auth', {
       method: 'POST',
       body: JSON.stringify({ action: 'signup', name, email, password }),
