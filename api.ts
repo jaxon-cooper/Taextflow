@@ -233,10 +233,20 @@ export const api = {
 
   // Team endpoints
   async getTeamMembers(): Promise<User[]> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return store.getTeamMembers(user.id);
+    }
     return this.makeRequest('/team');
   },
 
   async createTeamMember(name: string, email: string): Promise<User> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return store.createTeamMember(user.id, name, email);
+    }
     return this.makeRequest('/team', {
       method: 'POST',
       body: JSON.stringify({ name, email }),
@@ -244,6 +254,10 @@ export const api = {
   },
 
   async deleteTeamMember(memberId: string): Promise<{ id: string }> {
+    if (USE_MOCK_API) {
+      store.deleteTeamMember(memberId);
+      return { id: memberId };
+    }
     return this.makeRequest(`/team/${memberId}`, {
       method: 'DELETE',
     });
