@@ -187,14 +187,30 @@ export const api = {
 
   // Numbers endpoints
   async getNumbers(): Promise<TwilioNumber[]> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return store.getMyNumbers(user.id);
+    }
     return this.makeRequest('/numbers');
   },
 
   async getAvailableNumbers(): Promise<TwilioNumber[]> {
+    if (USE_MOCK_API) {
+      return store.getAvailableNumbers();
+    }
     return this.makeRequest('/numbers?available=true');
   },
 
   async buyNumber(numberId: string): Promise<TwilioNumber> {
+    if (USE_MOCK_API) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      if (!store.buyNumber(numberId, user.id)) {
+        throw new Error('Insufficient funds');
+      }
+      return store.numbers.find(n => n.id === numberId) as TwilioNumber;
+    }
     return this.makeRequest('/numbers', {
       method: 'POST',
       body: JSON.stringify({ action: 'buy', numberId }),
@@ -205,6 +221,10 @@ export const api = {
     numberId: string,
     memberId: string | null
   ): Promise<{ id: string }> {
+    if (USE_MOCK_API) {
+      store.assignNumber(numberId, memberId);
+      return { id: numberId };
+    }
     return this.makeRequest(`/numbers/${numberId}`, {
       method: 'PUT',
       body: JSON.stringify({ memberId }),
