@@ -698,34 +698,82 @@ const BuyNumbersView = ({ user }: { user: User }) => {
     <div className="p-8 max-w-6xl mx-auto">
       <div className="mb-8">
         <h2 className="text-3xl font-bold text-slate-800">Buy Numbers</h2>
-        <p className="text-slate-500">Expand your reach by acquiring new local numbers.</p>
+        <p className="text-slate-500">Expand your reach by acquiring new local numbers from Twilio.</p>
+
         {msg && <div className="mt-4 p-3 bg-emerald-100 text-emerald-700 rounded-lg flex items-center gap-2"><Check size={16}/> {msg}</div>}
+        {error && <div className="mt-4 p-4 bg-amber-100 text-amber-800 rounded-lg flex items-start gap-2"><AlertCircle size={16} className="mt-0.5 flex-shrink-0"/> <span>{error}</span></div>}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {available.map(num => (
-          <div key={num.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition group">
-            <div className="flex justify-between items-start mb-4">
-              <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                <Smartphone size={24} />
-              </div>
-              <Badge color="blue">{num.region}</Badge>
-            </div>
-            <h3 className="text-2xl font-bold text-slate-800 mb-1">{num.friendlyName}</h3>
-            <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
-            <div className="flex items-center justify-between mt-auto">
-               <span className="text-xl font-bold text-slate-800">${num.cost.toFixed(2)}<span className="text-sm font-normal text-slate-400">/mo</span></span>
-               <button
-                 onClick={() => handleBuy(num.id)}
-                 disabled={isLoading}
-                 className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
-               >
-                 {isLoading ? 'Processing...' : 'Buy Now'}
-               </button>
+      {!isTwilioConnected ? (
+        <div className="bg-slate-50 border-2 border-dashed border-slate-300 rounded-2xl p-12 text-center">
+          <Smartphone className="w-16 h-16 mx-auto text-slate-400 mb-4" />
+          <h3 className="text-2xl font-bold text-slate-800 mb-2">Connect Twilio to Get Started</h3>
+          <p className="text-slate-600 mb-6 max-w-md mx-auto">You need to connect your Twilio account to view and purchase available phone numbers.</p>
+          <button
+            onClick={() => setView('settings')}
+            className="px-6 py-3 bg-brand-600 text-white font-bold rounded-lg hover:bg-brand-700 transition flex items-center justify-center gap-2 mx-auto"
+          >
+            <Settings size={20} />
+            Go to Settings & Connect Twilio
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="mb-6 flex items-center gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Select Country</label>
+              <select
+                value={selectedCountry}
+                onChange={(e) => setSelectedCountry(e.target.value)}
+                className="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+              >
+                <option value="US">🇺🇸 United States</option>
+                <option value="GB">🇬🇧 United Kingdom</option>
+                <option value="AU">🇦🇺 Australia</option>
+                <option value="CA">🇨🇦 Canada</option>
+              </select>
             </div>
           </div>
-        ))}
-      </div>
+
+          {available.length === 0 ? (
+            <div className="bg-slate-50 rounded-2xl p-12 text-center">
+              <Search className="w-12 h-12 mx-auto text-slate-400 mb-3" />
+              <p className="text-slate-600">No numbers available for {selectedCountry}. Try another country.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {available.map(num => (
+                <div key={num.id} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition group">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                      <Smartphone size={24} />
+                    </div>
+                    <Badge color="blue">{num.region}</Badge>
+                  </div>
+                  <h3 className="text-2xl font-bold text-slate-800 mb-1">{num.friendlyName || num.phoneNumber}</h3>
+                  <p className="text-slate-400 text-sm mb-6">{num.phoneNumber}</p>
+                  {num.capabilities && (
+                    <div className="mb-4 text-xs text-slate-500">
+                      {num.capabilities.SMS && <span className="inline-block mr-2 px-2 py-1 bg-blue-50 text-blue-600 rounded">SMS</span>}
+                      {num.capabilities.voice && <span className="inline-block mr-2 px-2 py-1 bg-green-50 text-green-600 rounded">Voice</span>}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between mt-auto">
+                     <span className="text-xl font-bold text-slate-800">${num.cost?.toFixed(2) || '1.00'}<span className="text-sm font-normal text-slate-400">/mo</span></span>
+                     <button
+                       onClick={() => handleBuy(num.phoneNumber)}
+                       disabled={isLoading}
+                       className="px-4 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg hover:bg-brand-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                     >
+                       {isLoading ? 'Processing...' : 'Buy Now'}
+                     </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 };
