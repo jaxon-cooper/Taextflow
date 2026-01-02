@@ -1,6 +1,7 @@
 import { getDatabase } from '../lib/db';
 import { successResponse, errorResponse, corsResponse } from '../lib/utils';
 import { ObjectId } from 'mongodb';
+import twilio from 'twilio';
 
 export default async (event: any, context: any) => {
   if (event.httpMethod === 'OPTIONS') {
