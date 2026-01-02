@@ -46,12 +46,19 @@ export default async (event: any, context: any) => {
         return errorResponse('Email already in use', 400);
       }
 
+      // Get admin's organization
+      const admin = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+      if (!admin || admin.role !== 'ADMIN') {
+        return errorResponse('Only admins can create team members', 403);
+      }
+
       const newMember = {
         name,
         email,
         password: hashPassword('Member123!'),
         role: 'MEMBER',
         adminId: userId,
+        organizationId: admin.organizationId,
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`,
         createdAt: new Date()
       };
