@@ -100,14 +100,22 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('available-numbers')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get admin's organization credentials
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       const country = event.queryStringParameters?.country || 'US';
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
         // Get available phone numbers
         const numbers = await client.availablePhoneNumbers.list(country);
