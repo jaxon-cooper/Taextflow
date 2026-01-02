@@ -38,6 +38,7 @@ export interface TwilioNumber {
   purchasedAt?: string;
   assignedToMemberId?: string | null; // null means unassigned (or assigned to admin by default)
   region: string;
+  state?: string | null; // State/Province for numbers in US/CA/AU
 }
 
 export interface Contact {
