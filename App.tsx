@@ -2203,7 +2203,13 @@ export default function App() {
   }, [user]);
 
   if (!user) {
-    return <LandingPage onLogin={handleLogin} onSignup={handleSignup} />;
+    if (page === 'privacy') {
+      return <PrivacyPolicyPage onNavigateHome={() => setPage('home')} />;
+    }
+    if (page === 'terms') {
+      return <TermsConditionsPage onNavigateHome={() => setPage('home')} />;
+    }
+    return <LandingPage onLogin={handleLogin} onSignup={handleSignup} onNavigate={handleNavigate} />;
   }
 
   const NavItem = ({ id, icon: Icon, label, restrictedToAdmin }: any) => {
