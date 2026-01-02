@@ -58,17 +58,13 @@ export const api = {
     options: RequestInit = {}
   ): Promise<T> {
     // Check if API is available on first request
-    if (!USE_MOCK_API && API_AVAILABLE === null) {
-      const available = await checkApiAvailable();
-      if (!available) {
-        console.warn('API not available, switching to mock mode');
-        USE_MOCK_API = true;
-      }
+    if (API_AVAILABLE === null && !shouldUseMockApi()) {
+      await checkApiAvailable();
     }
 
-    // If mock API is enabled, this shouldn't be called - it means a method didn't check USE_MOCK_API
-    if (USE_MOCK_API) {
-      throw new Error('Method should check USE_MOCK_API before calling makeRequest');
+    // If mock API is enabled, this shouldn't be called - it means a method didn't check shouldUseMockApi()
+    if (shouldUseMockApi()) {
+      throw new Error('Method should check shouldUseMockApi() before calling makeRequest');
     }
 
     const headers: HeadersInit = {
