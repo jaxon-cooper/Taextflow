@@ -369,7 +369,7 @@ export const api = {
 
   async getTwilioStatus(): Promise<{ connected: boolean; accountSid: string | null }> {
     if (shouldUseMockApi()) {
-      return { connected: false, accountSid: null };
+      return store.getTwilioStatus() as any;
     }
     return this.makeRequest('/twilio?connected=true');
   },
