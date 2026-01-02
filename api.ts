@@ -383,14 +383,7 @@ export const api = {
     status: string;
   }> {
     if (shouldUseMockApi()) {
-      return {
-        accountSid: 'mock_account',
-        accountName: 'Mock Twilio Account',
-        balance: 50.00,
-        currency: 'USD',
-        connected: false,
-        status: 'trial',
-      };
+      return store.getTwilioAccount() as any;
     }
     return this.makeRequest('/twilio?account=true');
   },
