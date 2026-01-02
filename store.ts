@@ -1,4 +1,3 @@
-
 import { User, Role, TwilioNumber, Contact, Message, Transaction } from './types';
 
 // Initial Mock Data
@@ -89,11 +88,13 @@ export class MockStore {
   }
 
   signup(name: string, email: string): User {
+    const orgId = `org_${Date.now()}`;
     const newUser: User = {
       id: `u_${Date.now()}`,
       name,
       email,
       role: Role.ADMIN,
+      organizationId: orgId,
       walletBalance: 15.00, // Sign up bonus
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=14b8a6&color=fff`
     };
