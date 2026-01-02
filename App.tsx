@@ -2140,6 +2140,7 @@ const SettingsView = ({ user }: { user: User }) => {
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [view, setView] = useState<'dashboard' | 'conversation' | 'buy_numbers' | 'active_numbers' | 'team' | 'wallet' | 'settings'>('dashboard');
+  const [page, setPage] = useState<'home' | 'privacy' | 'terms'>('home');
   const [assignedNumber, setAssignedNumber] = useState<string>('');
 
   // Hydrate user on load
