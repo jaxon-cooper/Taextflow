@@ -77,33 +77,11 @@ const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color
 
 // 1. Landing Page
 const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSignup: (u: User) => void }) => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
-    try {
-      if (isLogin) {
-        const user = await api.login(email);
-        onLogin(user as any);
-      } else {
-        const user = await api.signup(name, email);
-        onSignup(user as any);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-white font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
+    <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
       {/* Navbar */}
       <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
         <div className="flex items-center gap-2">
@@ -118,16 +96,24 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           <button onClick={() => alert("Privacy Policy: Your data is encrypted.")} className="hover:text-brand-600 transition">Privacy Policy</button>
           <button onClick={() => alert("Terms: Standard SaaS terms apply.")} className="hover:text-brand-600 transition">Terms & Conditions</button>
         </div>
-        <button 
-          onClick={() => document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' })}
-          className="px-6 py-2.5 bg-brand-600 text-white rounded-full font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5"
-        >
-          Login
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsLoginModalOpen(true)}
+            className="hidden md:block px-6 py-2 border border-slate-200 text-slate-700 rounded-full font-bold hover:bg-slate-50 transition"
+          >
+            Login
+          </button>
+          <button
+            onClick={() => setIsSignupModalOpen(true)}
+            className="px-6 py-2.5 bg-brand-600 text-white rounded-full font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5"
+          >
+            Sign Up
+          </button>
+        </div>
       </nav>
 
-      {/* Hero */}
-      <header className="relative pt-20 pb-32 overflow-hidden">
+      {/* Hero Section */}
+      <header className="relative pt-32 pb-40 overflow-hidden">
         <div className="container mx-auto px-6 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-700 font-medium text-sm mb-8 animate-in slide-in-from-bottom-4 duration-700">
             <span className="relative flex h-2 w-2">
@@ -139,54 +125,249 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 leading-tight max-w-4xl mx-auto">
             Connect with customers <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-blue-600">instantly.</span>
           </h1>
-          <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-lg md:text-xl text-slate-600 mb-12 max-w-2xl mx-auto leading-relaxed">
             The all-in-one SMS marketing and team management platform. Assign numbers, track conversions, and chat in real-time.
           </p>
-          
-          {/* Auth Card */}
-          <div id="auth-section" className="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transform transition hover:scale-[1.01] duration-300">
-            <div className="flex gap-4 mb-6 p-1 bg-slate-100 rounded-lg">
-              <button 
-                onClick={() => setIsLogin(true)}
-                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Login
-              </button>
-              <button 
-                onClick={() => setIsLogin(false)}
-                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${!isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Sign Up
-              </button>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto">
+            <button
+              onClick={() => setIsLoginModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-white border-2 border-slate-200 text-slate-800 rounded-xl font-bold hover:border-brand-600 hover:bg-slate-50 transition-all duration-200 flex items-center justify-center gap-2"
+            >
+              <Lock size={20} />
+              Login
+            </button>
+            <button
+              onClick={() => setIsSignupModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-700 transition-all duration-200 shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            >
+              <UserIcon size={20} />
+              Create Account
+            </button>
+          </div>
+
+          {/* Trust Badges */}
+          <div className="mt-16 flex flex-wrap justify-center items-center gap-8 text-sm text-slate-500">
+            <div className="flex items-center gap-2">
+              <Shield size={18} className="text-brand-600" />
+              <span>Enterprise Security</span>
             </div>
-            {error && (
-              <div className="p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
-                <AlertCircle size={16} />
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-4 text-left">
-              {!isLogin && (
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
-                  <input required type="text" value={name} onChange={e => setName(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="John Doe" />
-                </div>
-              )}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
-                <input required type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="you@company.com" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
-                <input required type="password" disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="••••••••" />
-              </div>
-              <button type="submit" disabled={isLoading} className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                {isLoading ? 'Loading...' : (isLogin ? 'Access Dashboard' : 'Create Admin Account')} {!isLoading && <ArrowRight size={18} />}
-              </button>
-            </form>
+            <div className="flex items-center gap-2">
+              <Check size={18} className="text-emerald-600" />
+              <span>24/7 Support</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Smartphone size={18} className="text-blue-600" />
+              <span>Twilio Integration</span>
+            </div>
           </div>
         </div>
       </header>
+
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onSuccess={(user) => {
+          setIsLoginModalOpen(false);
+          onLogin(user);
+        }}
+      />
+
+      {/* Signup Modal */}
+      <SignupModal
+        isOpen={isSignupModalOpen}
+        onClose={() => setIsSignupModalOpen(false)}
+        onSuccess={(user) => {
+          setIsSignupModalOpen(false);
+          onSignup(user);
+        }}
+      />
+    </div>
+  );
+};
+
+// Login Modal Component
+const LoginModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: (user: User) => void }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+    try {
+      const user = await api.login(email);
+      onSuccess(user as any);
+    } catch (err: any) {
+      setError(err.message || 'Login failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 text-lg">Login to TextFlow</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full transition text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+        <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+              <AlertCircle size={16} />
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+              <input
+                required
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Logging in...' : 'Access Dashboard'} {!isLoading && <ArrowRight size={18} />}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Signup Modal Component
+const SignupModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: (user: User) => void }) => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+    try {
+      const user = await api.signup(name, email);
+      onSuccess(user as any);
+    } catch (err: any) {
+      setError(err.message || 'Signup failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 text-lg">Create Account</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full transition text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+        <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+              <AlertCircle size={16} />
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+              <input
+                required
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="John Doe"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+              <input
+                required
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Confirm Password</label>
+              <input
+                required
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Creating Account...' : 'Create Admin Account'} {!isLoading && <ArrowRight size={18} />}
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 };
