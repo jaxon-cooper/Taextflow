@@ -121,7 +121,7 @@ export const api = {
 
   // Auth endpoints
   async login(email: string): Promise<User & { token: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.login(email);
       if (!user) throw new Error('User not found');
       const token = 'mock_' + user.id;
