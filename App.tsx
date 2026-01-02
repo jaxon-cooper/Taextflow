@@ -260,41 +260,6 @@ const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => 
         </div>
       </section>
 
-      {/* Pricing Section */}
-      <section className="py-20 bg-white">
-        <div className="container mx-auto px-6">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Simple, Transparent Pricing</h2>
-            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Pay only for what you use. No hidden fees. Scale as you grow.</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
-            {[
-              { name: "Starter", price: "$29", features: ["Up to 5 team members", "5 phone numbers", "Basic analytics", "Email support"] },
-              { name: "Professional", price: "$99", features: ["Up to 25 team members", "25 phone numbers", "Advanced analytics", "Priority support", "Custom integrations"], featured: true },
-              { name: "Enterprise", price: "Custom", features: ["Unlimited team members", "Unlimited phone numbers", "Custom analytics", "24/7 phone support", "Dedicated account manager"] },
-            ].map((plan, i) => (
-              <div key={i} className={`relative p-8 rounded-2xl transition-all duration-300 ${plan.featured ? 'bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-xl scale-105' : 'bg-white border border-slate-200 text-slate-900'}`}>
-                {plan.featured && <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-amber-400 text-amber-900 text-xs font-bold rounded-full">MOST POPULAR</div>}
-                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
-                <div className="text-4xl font-extrabold mb-6">{plan.price}<span className="text-lg font-normal opacity-75">/month</span></div>
-                <ul className="space-y-4 mb-8">
-                  {plan.features.map((feature, j) => (
-                    <li key={j} className="flex items-center gap-3">
-                      <Check size={20} className={plan.featured ? 'text-amber-200' : 'text-brand-600'} />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <button className={`w-full py-3 rounded-lg font-bold transition-all duration-200 ${plan.featured ? 'bg-white text-brand-600 hover:bg-amber-50' : 'bg-brand-600 text-white hover:bg-brand-700'}`}>
-                  Get Started
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
         <div className="container mx-auto px-6 text-center">
