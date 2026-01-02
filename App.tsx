@@ -2168,6 +2168,11 @@ export default function App() {
   const handleLogout = () => {
     api.clearAuth();
     setUser(null);
+    setPage('home');
+  };
+
+  const handleNavigate = (newPage: string) => {
+    setPage(newPage as 'home' | 'privacy' | 'terms');
   };
 
   // Get assigned numbers for dropdown
