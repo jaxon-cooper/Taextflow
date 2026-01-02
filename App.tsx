@@ -98,7 +98,6 @@ const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => 
         </div>
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
           <button className="hover:text-brand-600 transition">Features</button>
-          <button className="hover:text-brand-600 transition">Pricing</button>
           <button onClick={() => onNavigate('privacy')} className="hover:text-brand-600 transition">Privacy Policy</button>
           <button onClick={() => onNavigate('terms')} className="hover:text-brand-600 transition">Terms & Conditions</button>
         </div>
