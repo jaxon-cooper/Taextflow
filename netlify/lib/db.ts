@@ -19,13 +19,17 @@ async function connectToDatabase() {
   await client.connect();
 
   const db = client.db(DB_NAME);
-  
+
   // Create indexes
   await Promise.all([
     db.collection('users').createIndex({ email: 1 }, { unique: true }),
+    db.collection('users').createIndex({ organizationId: 1 }),
+    db.collection('organizations').createIndex({ adminId: 1 }, { unique: true }),
     db.collection('contacts').createIndex({ adminId: 1, phoneNumber: 1 }),
     db.collection('messages').createIndex({ contactId: 1, timestamp: 1 }),
+    db.collection('messages').createIndex({ senderMemberId: 1 }),
     db.collection('numbers').createIndex({ adminId: 1 }),
+    db.collection('numbers').createIndex({ assignedToMemberId: 1 }),
   ]);
 
   cachedClient = client;
