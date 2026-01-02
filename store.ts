@@ -29,6 +29,7 @@ export class MockStore {
         name: 'Demo Admin',
         email: 'admin@textflow.com',
         role: Role.ADMIN,
+        organizationId: `org_${MOCK_ADMIN_ID}`,
         walletBalance: 50.00,
         password: 'password',
         avatar: 'https://ui-avatars.com/api/?name=Demo+Admin&background=14b8a6&color=fff'
