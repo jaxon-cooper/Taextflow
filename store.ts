@@ -111,11 +111,13 @@ export class MockStore {
 
   // --- Team ---
   createTeamMember(adminId: string, name: string, email: string) {
+    const admin = this.users.find(u => u.id === adminId);
     const newMember: User = {
       id: `m_${Date.now()}`,
       name,
       email,
       role: Role.MEMBER,
+      organizationId: admin?.organizationId || `org_${Date.now()}`,
       adminId,
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`
     };
