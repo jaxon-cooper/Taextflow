@@ -317,6 +317,40 @@ export class MockStore {
   getTransactions() {
     return this.transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
   }
+
+  // --- Twilio ---
+  saveTwilioCredentials(sid: string, token: string) {
+    this.twilioCredentials = { sid, token };
+    this.save();
+  }
+
+  getTwilioStatus() {
+    return {
+      connected: !!this.twilioCredentials,
+      accountSid: this.twilioCredentials?.sid || null
+    };
+  }
+
+  getTwilioAccount() {
+    if (!this.twilioCredentials) {
+      return {
+        accountSid: null,
+        accountName: null,
+        balance: 0,
+        currency: 'USD',
+        connected: false,
+        status: 'unconnected'
+      };
+    }
+    return {
+      accountSid: this.twilioCredentials.sid,
+      accountName: 'Mock Twilio Account',
+      balance: 100.00,
+      currency: 'USD',
+      connected: true,
+      status: 'active'
+    };
+  }
 }
 
 export const store = new MockStore();
