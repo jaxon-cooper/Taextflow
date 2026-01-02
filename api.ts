@@ -24,6 +24,11 @@ export const api = {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
+    // If mock API is enabled, throw an error to use mock data instead
+    if (USE_MOCK_API) {
+      throw new Error('Mock API mode enabled - this method should not be called');
+    }
+
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       ...options.headers,
@@ -48,12 +53,22 @@ export const api = {
         throw new Error(`API Error: ${response.status}`);
       }
 
-      const data = await response.json();
-      if (!data.success) {
-        throw new Error(data.error || 'API Error');
+      // Get response text first to handle non-JSON responses
+      const text = await response.text();
+      if (!text) {
+        throw new Error('Empty response from API');
       }
 
-      return data.data;
+      try {
+        const data = JSON.parse(text);
+        if (!data.success) {
+          throw new Error(data.error || 'API Error');
+        }
+        return data.data;
+      } catch (parseError) {
+        console.error('Failed to parse API response:', text.substring(0, 100));
+        throw new Error('Invalid response format from API');
+      }
     } catch (error) {
       console.error('API request failed:', error);
       throw error;
