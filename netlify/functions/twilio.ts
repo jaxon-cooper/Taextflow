@@ -156,19 +156,30 @@ export default async (event: any, context: any) => {
 
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Only admin can purchase numbers
+      if (user.role !== 'ADMIN') {
+        return errorResponse('Only admins can purchase numbers', 403);
+      }
+
+      const org = await db.collection('organizations').findOne({ adminId: userId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
         // Purchase the phone number
         const incomingPhoneNumber = await client.incomingPhoneNumbers.create({
           phoneNumber: phoneNumber,
-          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/sms`,
+          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages`,
           smsMethod: 'POST',
-          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/call`,
+          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages`,
           voiceMethod: 'POST',
         });
 
@@ -178,6 +189,7 @@ export default async (event: any, context: any) => {
           phoneNumber: incomingPhoneNumber.phoneNumber,
           friendlyName: incomingPhoneNumber.friendlyName,
           adminId: userId,
+          organizationId: user.organizationId,
           status: 'active',
           purchasedAt: new Date(),
           assignedToMemberId: null,
