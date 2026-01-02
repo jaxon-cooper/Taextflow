@@ -1634,7 +1634,8 @@ const ActiveNumbersView = ({ user }: { user: User }) => {
           <thead className="bg-slate-50 border-b border-slate-100">
             <tr>
               <th className="p-4 font-semibold text-slate-600">Phone Number</th>
-              <th className="p-4 font-semibold text-slate-600">Region</th>
+              <th className="p-4 font-semibold text-slate-600">Country</th>
+              <th className="p-4 font-semibold text-slate-600">State/Province</th>
               <th className="p-4 font-semibold text-slate-600">Monthly Cost</th>
               <th className="p-4 font-semibold text-slate-600">Assigned To</th>
               <th className="p-4 font-semibold text-slate-600">Actions</th>
@@ -1645,9 +1646,10 @@ const ActiveNumbersView = ({ user }: { user: User }) => {
               <tr key={num.id} className="hover:bg-slate-50/50 transition">
                 <td className="p-4 font-medium text-slate-800">{num.friendlyName}</td>
                 <td className="p-4"><Badge color="purple">{num.region}</Badge></td>
+                <td className="p-4 text-slate-600">{num.state || '—'}</td>
                 <td className="p-4 text-slate-600">${num.cost.toFixed(2)}</td>
                 <td className="p-4">
-                  <select 
+                  <select
                     className="bg-white border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 outline-none"
                     value={num.assignedToMemberId || 'unassigned'}
                     onChange={(e) => handleAssign(num.id, e.target.value)}
