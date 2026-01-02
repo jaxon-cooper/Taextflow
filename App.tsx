@@ -1510,7 +1510,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
         </div>
       ) : (
         <>
-          <div className="mb-6 flex items-center gap-4">
+          <div className="mb-6 flex flex-col md:flex-row items-start md:items-end gap-4">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">Select Country</label>
               <select
@@ -1524,6 +1524,22 @@ const BuyNumbersView = ({ user }: { user: User }) => {
                 <option value="CA">🇨🇦 Canada</option>
               </select>
             </div>
+
+            {availableStates.length > 0 && (
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Select State/Province</label>
+                <select
+                  value={selectedState}
+                  onChange={(e) => setSelectedState(e.target.value)}
+                  className="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                >
+                  <option value="">All {selectedCountry === 'US' ? 'States' : selectedCountry === 'CA' ? 'Provinces' : 'Regions'}</option>
+                  {availableStates.map(state => (
+                    <option key={state} value={state}>{state}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {available.length === 0 ? (
