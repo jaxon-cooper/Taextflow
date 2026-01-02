@@ -221,9 +221,17 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('connected')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get organization - admin's org or their admin's org
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
       return successResponse({
-        connected: !!(user?.twilioAccountSid && user?.twilioAuthToken),
-        accountSid: user?.twilioAccountSid || null,
+        connected: !!(org?.twilioAccountSid && org?.twilioAuthToken),
+        accountSid: org?.twilioAccountSid || null,
       });
     }
 
