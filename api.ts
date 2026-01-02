@@ -337,6 +337,9 @@ export const api = {
     accountSid: string,
     authToken: string
   ): Promise<{ message: string }> {
+    if (USE_MOCK_API) {
+      return { message: 'Twilio credentials saved (mock mode)' };
+    }
     return this.makeRequest('/twilio', {
       method: 'POST',
       body: JSON.stringify({ action: 'save-credentials', accountSid, authToken }),
@@ -344,6 +347,9 @@ export const api = {
   },
 
   async getTwilioStatus(): Promise<{ connected: boolean; accountSid: string | null }> {
+    if (USE_MOCK_API) {
+      return { connected: false, accountSid: null };
+    }
     return this.makeRequest('/twilio?connected=true');
   },
 
@@ -355,14 +361,30 @@ export const api = {
     connected: boolean;
     status: string;
   }> {
+    if (USE_MOCK_API) {
+      return {
+        accountSid: 'mock_account',
+        accountName: 'Mock Twilio Account',
+        balance: 50.00,
+        currency: 'USD',
+        connected: false,
+        status: 'trial',
+      };
+    }
     return this.makeRequest('/twilio?account=true');
   },
 
   async getTwilioAvailableNumbers(country: string = 'US'): Promise<any[]> {
+    if (USE_MOCK_API) {
+      return [];
+    }
     return this.makeRequest(`/twilio?available-numbers=true&country=${country}`);
   },
 
   async purchaseTwilioNumber(phoneNumber: string): Promise<any> {
+    if (USE_MOCK_API) {
+      return { success: true, message: 'Number purchased in mock mode' };
+    }
     return this.makeRequest('/twilio', {
       method: 'POST',
       body: JSON.stringify({ action: 'purchase-number', phoneNumber }),
@@ -370,6 +392,9 @@ export const api = {
   },
 
   async getTwilioUsage(): Promise<any[]> {
+    if (USE_MOCK_API) {
+      return [];
+    }
     return this.makeRequest('/twilio?usage=true');
   },
 };
