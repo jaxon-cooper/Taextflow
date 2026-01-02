@@ -3,7 +3,25 @@ import { store } from './store';
 
 const API_BASE = '/.netlify/functions';
 let authToken = localStorage.getItem('authToken') || '';
-const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
+let USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
+let API_AVAILABLE: boolean | null = null;
+
+// Auto-detect if API is available
+async function checkApiAvailable(): Promise<boolean> {
+  if (API_AVAILABLE !== null) return API_AVAILABLE;
+
+  try {
+    const response = await fetch(`${API_BASE}/auth`, {
+      method: 'HEAD',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    API_AVAILABLE = response.ok || response.status !== 404;
+  } catch {
+    API_AVAILABLE = false;
+  }
+
+  return API_AVAILABLE;
+}
 
 export const api = {
   setAuthToken(token: string) {
