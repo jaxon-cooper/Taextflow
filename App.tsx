@@ -1421,6 +1421,22 @@ const BuyNumbersView = ({ user }: { user: User }) => {
   const [isTwilioConnected, setIsTwilioConnected] = useState(false);
   const [error, setError] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('US');
+  const [selectedState, setSelectedState] = useState('');
+  const [availableStates, setAvailableStates] = useState<string[]>([]);
+
+  const countryStateMap: { [key: string]: string[] } = {
+    US: ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'],
+    CA: ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'],
+    AU: ['NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'],
+    GB: []
+  };
+
+  // Update available states when country changes
+  useEffect(() => {
+    const states = countryStateMap[selectedCountry] || [];
+    setAvailableStates(states);
+    setSelectedState(''); // Reset state when country changes
+  }, [selectedCountry]);
 
   useEffect(() => {
     const checkAndFetch = async () => {
@@ -1436,7 +1452,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
         }
 
         setIsTwilioConnected(true);
-        const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+        const nums = await api.getTwilioAvailableNumbers(selectedCountry, selectedState || undefined);
         setAvailable(nums || []);
       } catch (err: any) {
         setError(err.message || 'Failed to load available numbers. Please connect your Twilio account.');
@@ -1445,7 +1461,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
     };
 
     checkAndFetch();
-  }, [selectedCountry]);
+  }, [selectedCountry, selectedState]);
 
   const handleBuy = async (phoneNumber: string) => {
     try {
