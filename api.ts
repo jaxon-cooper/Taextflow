@@ -388,11 +388,31 @@ export const api = {
     return this.makeRequest('/twilio?account=true');
   },
 
-  async getTwilioAvailableNumbers(country: string = 'US'): Promise<any[]> {
+  async getTwilioAvailableNumbers(country: string = 'US', state?: string): Promise<any[]> {
     if (shouldUseMockApi()) {
       return [];
     }
-    return this.makeRequest(`/twilio?available-numbers=true&country=${country}`);
+    const stateParam = state ? `&state=${state}` : '';
+    return this.makeRequest(`/twilio?available-numbers=true&country=${country}${stateParam}`);
+  },
+
+  async getTwilioStates(country: string): Promise<string[]> {
+    // Return available states for a given country
+    const states: { [key: string]: string[] } = {
+      US: [
+        'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
+        'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
+        'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
+        'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
+        'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
+      ],
+      CA: [
+        'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'
+      ],
+      AU: ['NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'],
+      GB: []
+    };
+    return states[country] || [];
   },
 
   async purchaseTwilioNumber(phoneNumber: string): Promise<any> {
