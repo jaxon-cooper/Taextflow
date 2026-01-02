@@ -177,9 +177,9 @@ export default async (event: any, context: any) => {
         // Purchase the phone number
         const incomingPhoneNumber = await client.incomingPhoneNumbers.create({
           phoneNumber: phoneNumber,
-          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages`,
+          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages?webhook=sms`,
           smsMethod: 'POST',
-          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages`,
+          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages?webhook=voice`,
           voiceMethod: 'POST',
         });
 
