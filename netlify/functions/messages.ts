@@ -19,15 +19,24 @@ export default async (event: any, context: any) => {
     // Get messages for a contact
     if (event.httpMethod === 'GET') {
       const contactId = event.queryStringParameters?.contactId;
-      
+
       if (!contactId) {
         return errorResponse('Contact ID is required', 400);
       }
 
-      // Verify user owns this contact
+      // Get user to check their role
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Determine admin ID (if member, use their admin, otherwise use themselves)
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+
+      // Verify user can access this contact
       const contact = await db.collection('contacts').findOne({
         _id: new ObjectId(contactId),
-        adminId: userId
+        adminId: adminId
       });
 
       if (!contact) {
