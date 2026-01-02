@@ -10,8 +10,96 @@ export default async (event: any, context: any) => {
 
   try {
     const db = await getDatabase();
+
+    // Handle incoming SMS from Twilio webhook
+    if (event.httpMethod === 'POST' && event.path?.includes('sms-webhook')) {
+      const body = new URLSearchParams(event.body);
+      const fromNumber = body.get('From');
+      const toNumber = body.get('To');
+      const messageBody = body.get('Body');
+      const messageSid = body.get('MessageSid');
+
+      if (!fromNumber || !toNumber || !messageBody) {
+        return {
+          statusCode: 400,
+          body: 'Missing SMS data'
+        };
+      }
+
+      // Find the number (by Twilio number) to get the admin
+      const twilioNumber = await db.collection('numbers').findOne({
+        phoneNumber: toNumber
+      });
+
+      if (!twilioNumber) {
+        // Number not in our system, ignore
+        return {
+          statusCode: 200,
+          body: 'OK'
+        };
+      }
+
+      const adminId = twilioNumber.adminId;
+
+      // Find or create contact for this phone number
+      let contact = await db.collection('contacts').findOne({
+        adminId,
+        phoneNumber: fromNumber
+      });
+
+      if (!contact) {
+        // Create new contact
+        const newContact = {
+          phoneNumber: fromNumber,
+          name: fromNumber,
+          adminId,
+          isPinned: false,
+          folder: 'general',
+          lastMessageTime: Date.now(),
+          lastMessagePreview: messageBody,
+          unreadCount: 1,
+          createdAt: new Date()
+        };
+
+        const contactResult = await db.collection('contacts').insertOne(newContact);
+        contact = { ...newContact, _id: contactResult.insertedId };
+      }
+
+      // Save the incoming message
+      const incomingMsg = {
+        contactId: contact._id.toString(),
+        direction: 'inbound',
+        body: messageBody,
+        timestamp: Date.now(),
+        status: 'delivered',
+        twilioSid: messageSid,
+        createdAt: new Date()
+      };
+
+      await db.collection('messages').insertOne(incomingMsg);
+
+      // Update contact with latest message
+      await db.collection('contacts').updateOne(
+        { _id: contact._id },
+        {
+          $set: {
+            lastMessageTime: incomingMsg.timestamp,
+            lastMessagePreview: messageBody
+          },
+          $inc: { unreadCount: 1 }
+        }
+      );
+
+      // Return Twilio webhook response
+      return {
+        statusCode: 200,
+        headers: { 'Content-Type': 'application/xml' },
+        body: '<?xml version="1.0" encoding="UTF-8"?><Response></Response>'
+      };
+    }
+
     const userId = event.headers?.['x-user-id'];
-    
+
     if (!userId) {
       return errorResponse('Unauthorized', 401);
     }
