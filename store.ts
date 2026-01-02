@@ -18,6 +18,7 @@ export class MockStore {
   messages: Message[] = [];
   transactions: Transaction[] = [];
   currentUser: User | null = null;
+  twilioCredentials: any = null;
   private listeners: (() => void)[] = [];
 
   constructor() {
