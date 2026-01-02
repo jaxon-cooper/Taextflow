@@ -15,7 +15,7 @@ export default async (event: any, context: any) => {
     // Login
     if (event.httpMethod === 'POST' && body.action === 'login') {
       const user = await db.collection('users').findOne({ email: body.email });
-      
+
       if (!user) {
         return errorResponse('User not found', 404);
       }
@@ -26,6 +26,8 @@ export default async (event: any, context: any) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        organizationId: user.organizationId,
+        adminId: user.adminId,
         avatar: user.avatar,
         walletBalance: user.walletBalance || 0,
         token
