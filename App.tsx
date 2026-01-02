@@ -300,7 +300,6 @@ const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => 
               <h4 className="text-white font-bold mb-4">Product</h4>
               <ul className="space-y-2 text-sm">
                 <li><button className="hover:text-white transition">Features</button></li>
-                <li><button className="hover:text-white transition">Pricing</button></li>
                 <li><button className="hover:text-white transition">Security</button></li>
               </ul>
             </div>
