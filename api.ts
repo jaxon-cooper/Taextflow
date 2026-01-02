@@ -358,6 +358,7 @@ export const api = {
     authToken: string
   ): Promise<{ message: string }> {
     if (shouldUseMockApi()) {
+      store.saveTwilioCredentials(accountSid, authToken);
       return { message: 'Twilio credentials saved (mock mode)' };
     }
     return this.makeRequest('/twilio', {
