@@ -386,6 +386,364 @@ const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => 
   );
 };
 
+// 1.5 Privacy Policy Page
+const PrivacyPolicyPage = ({ onNavigateHome }: { onNavigateHome: () => void }) => {
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-800">
+      {/* Header */}
+      <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <button onClick={onNavigateHome} className="flex items-center gap-2 text-slate-900 font-bold hover:text-brand-600 transition">
+          <ArrowRight size={20} className="rotate-180" />
+          <span>Back to Home</span>
+        </button>
+        <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-blue-600">TextFlow</span>
+        <div></div>
+      </nav>
+
+      {/* Content */}
+      <div className="max-w-3xl mx-auto px-6 py-16">
+        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Privacy Policy</h1>
+        <p className="text-slate-500 mb-8">Last updated: January 2024</p>
+
+        <div className="prose prose-slate max-w-none space-y-8">
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">1. Introduction</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow ("Company," "we," "us," or "our") operates the TextFlow platform ("Service"). This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
+            </p>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              Please read this Privacy Policy carefully. If you do not agree with our policies and practices, please do not use our Service. By accessing and using TextFlow, you acknowledge that you have read, understood, and agree to be bound by all the provisions of this Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Information We Collect</h2>
+            <h3 className="text-lg font-semibold text-slate-800 mb-3">2.1 Information You Provide</h3>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              We collect information that you voluntarily provide to us when you:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Create an account (name, email address, phone number)</li>
+              <li>Update your profile information</li>
+              <li>Make payments or manage billing</li>
+              <li>Contact us for support or feedback</li>
+              <li>Participate in surveys or promotions</li>
+              <li>Upload or send messages through our Service</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-3 mt-6">2.2 Information Collected Automatically</h3>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              When you use TextFlow, we automatically collect certain information:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Device information (type, operating system, browser type)</li>
+              <li>Usage data (features accessed, time spent, actions taken)</li>
+              <li>IP address and geographic location</li>
+              <li>Cookies and similar tracking technologies</li>
+              <li>Log files and analytics data</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-3 mt-6">2.3 Information from Third Parties</h3>
+            <p className="text-slate-700 leading-relaxed">
+              We may receive information about you from third parties, including Twilio (for SMS service integration), payment processors, and analytics providers.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">3. How We Use Your Information</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              TextFlow uses the information we collect for various purposes:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Providing and maintaining the Service</li>
+              <li>Processing transactions and sending transactional communications</li>
+              <li>Improving and personalizing the Service</li>
+              <li>Sending promotional and marketing communications (with your consent)</li>
+              <li>Detecting, preventing, and addressing fraud and security issues</li>
+              <li>Complying with legal obligations</li>
+              <li>Conducting analytics and research</li>
+              <li>Responding to your inquiries and customer support requests</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">4. How We Share Your Information</h2>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We may share your information in the following circumstances:
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Service Providers</h3>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We share information with vendors and service providers who perform services on our behalf, including Twilio for SMS delivery, payment processors, hosting providers, and analytics companies. These service providers are contractually obligated to use your information only as necessary to provide services to us.
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Legal Requirements</h3>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We may disclose your information when required by law or when we have a good-faith belief that such disclosure is necessary to comply with legal obligations, protect our rights, or ensure the safety of our users.
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Business Transfers</h3>
+            <p className="text-slate-700 leading-relaxed">
+              If TextFlow is involved in a merger, acquisition, bankruptcy, or asset sale, your information may be transferred as part of that transaction.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Data Security</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow implements comprehensive security measures to protect your personal information from unauthorized access, alteration, disclosure, or destruction. These measures include:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4 mt-3">
+              <li>End-to-end encryption for data in transit and at rest</li>
+              <li>Regular security audits and penetration testing</li>
+              <li>Role-based access controls</li>
+              <li>Secure authentication mechanisms</li>
+              <li>Compliance with industry security standards (SOC 2, ISO 27001)</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              However, no method of transmission over the Internet is 100% secure. While we strive to protect your information, we cannot guarantee absolute security.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">6. Your Privacy Rights</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              Depending on your location, you may have certain rights regarding your personal information:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li><strong>Access:</strong> The right to request a copy of your personal data</li>
+              <li><strong>Correction:</strong> The right to correct inaccurate or incomplete data</li>
+              <li><strong>Deletion:</strong> The right to request deletion of your data (subject to legal obligations)</li>
+              <li><strong>Portability:</strong> The right to receive your data in a structured, machine-readable format</li>
+              <li><strong>Opt-out:</strong> The right to opt-out of marketing communications</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              To exercise these rights, please contact us at privacy@textflow.com with your request.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Cookies and Tracking</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow uses cookies and similar tracking technologies to enhance your experience, remember your preferences, and understand how you use our Service. You can control cookie preferences through your browser settings. Note that disabling cookies may affect the functionality of certain features.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">8. Data Retention</h2>
+            <p className="text-slate-700 leading-relaxed">
+              We retain your personal information for as long as necessary to provide our Service, comply with legal obligations, and resolve disputes. When you delete your account, we will remove your personal data within 30 days, except where we are required to retain it for legal or regulatory purposes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">9. International Data Transfers</h2>
+            <p className="text-slate-700 leading-relaxed">
+              Your information may be transferred to, stored in, and processed in countries other than your country of residence. These countries may have data protection laws that differ from your home country. By using TextFlow, you consent to the transfer of your information to countries outside your country of residence.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">10. Children's Privacy</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow is not intended for individuals under the age of 13. We do not knowingly collect personal information from children under 13. If we discover that we have collected information from a child under 13, we will delete such information immediately.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">11. Changes to This Privacy Policy</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may update this Privacy Policy from time to time to reflect changes in our practices, technology, and legal requirements. We will notify you of any significant changes by posting the updated policy on our website and updating the "Last updated" date. Your continued use of TextFlow constitutes your acceptance of the updated Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">12. Contact Us</h2>
+            <p className="text-slate-700 leading-relaxed">
+              If you have questions, concerns, or requests regarding this Privacy Policy or our privacy practices, please contact us at:
+            </p>
+            <div className="bg-slate-50 p-6 rounded-lg mt-4 text-slate-700">
+              <p className="font-semibold mb-2">TextFlow Privacy Team</p>
+              <p>Email: privacy@textflow.com</p>
+              <p>Address: 123 Business Street, Tech City, TC 12345</p>
+              <p>Phone: +1 (555) 123-4567</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 1.6 Terms & Conditions Page
+const TermsConditionsPage = ({ onNavigateHome }: { onNavigateHome: () => void }) => {
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-800">
+      {/* Header */}
+      <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <button onClick={onNavigateHome} className="flex items-center gap-2 text-slate-900 font-bold hover:text-brand-600 transition">
+          <ArrowRight size={20} className="rotate-180" />
+          <span>Back to Home</span>
+        </button>
+        <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-blue-600">TextFlow</span>
+        <div></div>
+      </nav>
+
+      {/* Content */}
+      <div className="max-w-3xl mx-auto px-6 py-16">
+        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Terms & Conditions</h1>
+        <p className="text-slate-500 mb-8">Last updated: January 2024</p>
+
+        <div className="prose prose-slate max-w-none space-y-8">
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">1. Agreement to Terms</h2>
+            <p className="text-slate-700 leading-relaxed">
+              By accessing and using TextFlow ("Service"), you agree to be bound by these Terms and Conditions. If you do not agree to abide by the above, please do not use this Service. TextFlow reserves the right to modify these terms and conditions at any time, effective immediately upon posting to the website. Your continued use of this website following the posting of revised terms means that you accept and agree to the changes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Use License</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              Permission is granted to temporarily download one copy of the materials (information or software) on TextFlow's website for personal, non-commercial transitory viewing only. This is the grant of a license, not a transfer of title, and under this license you may not:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Modifying or copying the materials</li>
+              <li>Using the materials for any commercial purpose or for any public display</li>
+              <li>Attempting to decompile or reverse engineer any software contained on TextFlow</li>
+              <li>Removing any copyright or other proprietary notations from the materials</li>
+              <li>Transferring the materials to another person or "mirroring" the materials on any other server</li>
+              <li>Using the Service for any unlawful purpose or in violation of any applicable laws or regulations</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">3. Disclaimer</h2>
+            <p className="text-slate-700 leading-relaxed">
+              The materials on TextFlow's website are provided on an 'as is' basis. TextFlow makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">4. Limitations</h2>
+            <p className="text-slate-700 leading-relaxed">
+              In no event shall TextFlow or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on TextFlow's website, even if TextFlow or a TextFlow authorized representative has been notified orally or in writing of the possibility of such damage.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Accuracy of Materials</h2>
+            <p className="text-slate-700 leading-relaxed">
+              The materials appearing on TextFlow's website could include technical, typographical, or photographic errors. TextFlow does not warrant that any of the materials on its website are accurate, complete, or current. TextFlow may make changes to the materials contained on its website at any time without notice.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">6. Links</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow has not reviewed all of the sites linked to its website and is not responsible for the contents of any such linked site. The inclusion of any link does not imply endorsement by TextFlow of the site. Use of any such linked website is at the user's own risk.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Modifications</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may revise these Terms and Conditions at any time without notice. By using this website, you are agreeing to be bound by the then current version of these Terms and Conditions.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">8. Governing Law</h2>
+            <p className="text-slate-700 leading-relaxed">
+              These Terms and Conditions and any separate agreements we provide to enforce its terms are governed by and construed in accordance with the laws of the United States, and you irrevocably submit to the exclusive jurisdiction of the courts in that location.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">9. User Accounts</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              When you create an account on TextFlow, you are responsible for:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Providing accurate, current, and complete information</li>
+              <li>Maintaining the security of your password and account</li>
+              <li>All activity that occurs under your account</li>
+              <li>Notifying us immediately of any unauthorized use of your account</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              You agree not to create accounts using false information or impersonate others.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">10. Prohibited Conduct</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              You agree not to use TextFlow for:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Sending unsolicited messages or spam</li>
+              <li>Phishing, harassment, or threats</li>
+              <li>Violating any applicable laws or regulations</li>
+              <li>Infringing on intellectual property rights</li>
+              <li>Attempting to gain unauthorized access to our systems</li>
+              <li>Sending messages that contain malware or viruses</li>
+              <li>Any illegal or unethical purposes</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">11. Intellectual Property Rights</h2>
+            <p className="text-slate-700 leading-relaxed">
+              All content on TextFlow, including text, graphics, logos, images, and software, is the property of TextFlow or its content suppliers and is protected by international copyright laws. You may not reproduce, distribute, or transmit any content without our prior written permission.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">12. Service Interruption</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow reserves the right to interrupt or discontinue the Service at any time for maintenance, updates, or other reasons. We will attempt to provide reasonable notice of planned outages. TextFlow is not liable for any interruption or discontinuation of the Service.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">13. Payment Terms</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              If you use paid features of TextFlow:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>You agree to pay all fees and charges that you incur</li>
+              <li>Billing is on a monthly or annual basis as selected</li>
+              <li>Prices are subject to change with 30 days' notice</li>
+              <li>Cancellation must be requested through your account settings</li>
+              <li>Refunds are subject to our refund policy</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">14. Termination</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may terminate or suspend your account immediately, without prior notice or liability, if you breach any of these Terms and Conditions or violate any applicable laws. Upon termination, your right to use the Service will immediately cease. You are responsible for backing up any content you have stored in your account.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">15. Contact Information</h2>
+            <p className="text-slate-700 leading-relaxed">
+              If you have any questions about these Terms and Conditions, please contact us at:
+            </p>
+            <div className="bg-slate-50 p-6 rounded-lg mt-4 text-slate-700">
+              <p className="font-semibold mb-2">TextFlow Legal Team</p>
+              <p>Email: legal@textflow.com</p>
+              <p>Address: 123 Business Street, Tech City, TC 12345</p>
+              <p>Phone: +1 (555) 123-4567</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Login Modal Component
 const LoginModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: (user: User) => void }) => {
   const [email, setEmail] = useState('');
