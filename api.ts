@@ -165,6 +165,15 @@ export const api = {
     return user;
   },
 
+  async verifyToken(): Promise<User> {
+    if (shouldUseMockApi()) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return user;
+    }
+    return this.makeRequest('/auth?verify=true');
+  },
+
   // Contacts endpoints
   async getContacts(): Promise<Contact[]> {
     if (shouldUseMockApi()) {
