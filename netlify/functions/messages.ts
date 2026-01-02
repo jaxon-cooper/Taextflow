@@ -12,7 +12,7 @@ export default async (event: any, context: any) => {
     const db = await getDatabase();
 
     // Handle incoming SMS from Twilio webhook
-    if (event.httpMethod === 'POST' && event.path?.includes('sms-webhook')) {
+    if (event.httpMethod === 'POST' && event.queryStringParameters?.webhook === 'sms') {
       const body = new URLSearchParams(event.body);
       const fromNumber = body.get('From');
       const toNumber = body.get('To');
