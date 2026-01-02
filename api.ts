@@ -3,20 +3,35 @@ import { store } from './store';
 
 const API_BASE = '/.netlify/functions';
 let authToken = localStorage.getItem('authToken') || '';
-let USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
 let API_AVAILABLE: boolean | null = null;
+let CHECKED_API_AVAILABILITY = false;
+
+// Get whether to use mock API - check env first, then try to detect API availability
+function shouldUseMockApi(): boolean {
+  // If explicitly set in environment, use that
+  const envVal = import.meta.env.VITE_USE_MOCK_API;
+  if (envVal === 'true') return true;
+  if (envVal === 'false') return false;
+
+  // Otherwise, if API is confirmed unavailable, use mock
+  if (API_AVAILABLE === false) return true;
+
+  // Default: try real API
+  return false;
+}
 
 // Auto-detect if API is available
 async function checkApiAvailable(): Promise<boolean> {
-  if (API_AVAILABLE !== null) return API_AVAILABLE;
+  if (CHECKED_API_AVAILABILITY) return API_AVAILABLE !== false;
 
+  CHECKED_API_AVAILABILITY = true;
   try {
     const response = await fetch(`${API_BASE}/auth`, {
       method: 'HEAD',
       headers: { 'Content-Type': 'application/json' },
     });
     API_AVAILABLE = response.ok || response.status !== 404;
-  } catch {
+  } catch (e) {
     API_AVAILABLE = false;
   }
 
