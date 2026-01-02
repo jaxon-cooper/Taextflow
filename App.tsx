@@ -32,7 +32,13 @@ import {
   Smartphone,
   BriefcaseBusiness,
   Lock,
-  AlertCircle
+  AlertCircle,
+  Zap,
+  TrendingUp,
+  BarChart3,
+  Clock,
+  Globe,
+  ChevronRight
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
