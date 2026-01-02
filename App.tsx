@@ -32,7 +32,13 @@ import {
   Smartphone,
   BriefcaseBusiness,
   Lock,
-  AlertCircle
+  AlertCircle,
+  Zap,
+  TrendingUp,
+  BarChart3,
+  Clock,
+  Globe,
+  ChevronRight
 } from 'lucide-react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip,
@@ -76,31 +82,9 @@ const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color
 // --- View Components ---
 
 // 1. Landing Page
-const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSignup: (u: User) => void }) => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    setIsLoading(true);
-    try {
-      if (isLogin) {
-        const user = await api.login(email);
-        onLogin(user as any);
-      } else {
-        const user = await api.signup(name, email);
-        onSignup(user as any);
-      }
-    } catch (err: any) {
-      setError(err.message || 'Authentication failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => void, onSignup: (u: User) => void, onNavigate: (page: string) => void }) => {
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-white font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
@@ -114,20 +98,27 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
         </div>
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
           <button className="hover:text-brand-600 transition">Features</button>
-          <button className="hover:text-brand-600 transition">Pricing</button>
-          <button onClick={() => alert("Privacy Policy: Your data is encrypted.")} className="hover:text-brand-600 transition">Privacy Policy</button>
-          <button onClick={() => alert("Terms: Standard SaaS terms apply.")} className="hover:text-brand-600 transition">Terms & Conditions</button>
+          <button onClick={() => onNavigate('privacy')} className="hover:text-brand-600 transition">Privacy Policy</button>
+          <button onClick={() => onNavigate('terms')} className="hover:text-brand-600 transition">Terms & Conditions</button>
         </div>
-        <button 
-          onClick={() => document.getElementById('auth-section')?.scrollIntoView({ behavior: 'smooth' })}
-          className="px-6 py-2.5 bg-brand-600 text-white rounded-full font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5"
-        >
-          Login
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsLoginModalOpen(true)}
+            className="hidden md:block px-6 py-2 border border-slate-200 text-slate-700 rounded-full font-bold hover:bg-slate-50 transition"
+          >
+            Login
+          </button>
+          <button
+            onClick={() => setIsSignupModalOpen(true)}
+            className="px-6 py-2.5 bg-brand-600 text-white rounded-full font-bold hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5"
+          >
+            Sign Up
+          </button>
+        </div>
       </nav>
 
-      {/* Hero */}
-      <header className="relative pt-20 pb-32 overflow-hidden">
+      {/* Hero Section */}
+      <header className="relative pt-32 pb-20 overflow-hidden bg-gradient-to-b from-white via-slate-50 to-white">
         <div className="container mx-auto px-6 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-700 font-medium text-sm mb-8 animate-in slide-in-from-bottom-4 duration-700">
             <span className="relative flex h-2 w-2">
@@ -139,54 +130,763 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 leading-tight max-w-4xl mx-auto">
             Connect with customers <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-blue-600">instantly.</span>
           </h1>
-          <p className="text-lg md:text-xl text-slate-600 mb-10 max-w-2xl mx-auto leading-relaxed">
-            The all-in-one SMS marketing and team management platform. Assign numbers, track conversions, and chat in real-time.
+          <p className="text-lg md:text-xl text-slate-600 mb-12 max-w-3xl mx-auto leading-relaxed">
+            The all-in-one SMS marketing and team management platform. Assign phone numbers to your team, track conversions in real-time, and manage customer conversations across multiple channels without switching tabs.
           </p>
-          
-          {/* Auth Card */}
-          <div id="auth-section" className="max-w-md mx-auto bg-white rounded-2xl shadow-xl border border-slate-100 p-8 transform transition hover:scale-[1.01] duration-300">
-            <div className="flex gap-4 mb-6 p-1 bg-slate-100 rounded-lg">
-              <button 
-                onClick={() => setIsLogin(true)}
-                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Login
-              </button>
-              <button 
-                onClick={() => setIsLogin(false)}
-                className={`flex-1 py-2 text-sm font-bold rounded-md transition-all ${!isLogin ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
-              >
-                Sign Up
-              </button>
+
+          {/* CTA Buttons */}
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto mb-16">
+            <button
+              onClick={() => setIsLoginModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-white border-2 border-slate-200 text-slate-800 rounded-xl font-bold hover:border-brand-600 hover:bg-slate-50 transition-all duration-200 flex items-center justify-center gap-2"
+            >
+              <Lock size={20} />
+              Login
+            </button>
+            <button
+              onClick={() => setIsSignupModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-700 transition-all duration-200 shadow-lg shadow-brand-500/30 hover:shadow-brand-500/50 transform hover:-translate-y-0.5 flex items-center justify-center gap-2"
+            >
+              <UserIcon size={20} />
+              Create Account
+            </button>
+          </div>
+
+          {/* Trust Badges */}
+          <div className="flex flex-wrap justify-center items-center gap-8 text-sm text-slate-500 mb-16">
+            <div className="flex items-center gap-2">
+              <Shield size={18} className="text-brand-600" />
+              <span>Enterprise Security</span>
             </div>
-            {error && (
-              <div className="p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
-                <AlertCircle size={16} />
-                {error}
-              </div>
-            )}
-            <form onSubmit={handleSubmit} className="space-y-4 text-left">
-              {!isLogin && (
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
-                  <input required type="text" value={name} onChange={e => setName(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="John Doe" />
-                </div>
-              )}
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
-                <input required type="email" value={email} onChange={e => setEmail(e.target.value)} disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="you@company.com" />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
-                <input required type="password" disabled={isLoading} className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed" placeholder="••••••••" />
-              </div>
-              <button type="submit" disabled={isLoading} className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed">
-                {isLoading ? 'Loading...' : (isLogin ? 'Access Dashboard' : 'Create Admin Account')} {!isLoading && <ArrowRight size={18} />}
-              </button>
-            </form>
+            <div className="flex items-center gap-2">
+              <Check size={18} className="text-emerald-600" />
+              <span>24/7 Support</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Smartphone size={18} className="text-blue-600" />
+              <span>Twilio Integration</span>
+            </div>
           </div>
         </div>
       </header>
+
+      {/* Features Section */}
+      <section className="py-20 bg-slate-50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Powerful Features Built for Teams</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Everything you need to manage customer communications, from SMS to team collaboration, all in one platform.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              { icon: MessageSquare, title: "Real-Time Chat", description: "Respond to customer messages instantly with your entire team, no switching between apps." },
+              { icon: Phone, title: "Phone Number Management", description: "Buy and manage multiple phone numbers. Assign them to team members for organized conversations." },
+              { icon: TrendingUp, title: "Conversion Tracking", description: "Track every customer interaction and measure the impact of your SMS campaigns with detailed analytics." },
+              { icon: Users, title: "Team Collaboration", description: "Add unlimited team members and organize conversations by folders for better workflow management." },
+              { icon: BarChart3, title: "Detailed Analytics", description: "Get insights into message performance, response times, and customer engagement metrics." },
+              { icon: Zap, title: "Twilio Integration", description: "Seamlessly integrate with Twilio's global SMS infrastructure for reliable message delivery." },
+            ].map((feature, i) => (
+              <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300">
+                <div className="p-3 bg-brand-50 text-brand-600 rounded-xl w-fit mb-4">
+                  <feature.icon size={28} />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">{feature.title}</h3>
+                <p className="text-slate-600 leading-relaxed">{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section className="py-20 bg-white">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">How TextFlow Works</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Get started in minutes and start managing customer communications like a pro.</p>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            {[
+              { step: 1, title: "Create Your Account", description: "Sign up and set up your TextFlow workspace in seconds." },
+              { step: 2, title: "Connect Twilio", description: "Link your Twilio account to get access to phone numbers and SMS capabilities." },
+              { step: 3, title: "Buy Phone Numbers", description: "Browse and purchase phone numbers for your business in any country." },
+              { step: 4, title: "Add Team Members", description: "Invite your team and assign phone numbers to them for better organization." },
+              { step: 5, title: "Start Chatting", description: "Begin managing customer conversations directly from your dashboard in real-time." },
+            ].map((item, i) => (
+              <div key={i} className="flex gap-6 mb-8 last:mb-0">
+                <div className="flex-shrink-0">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white font-bold text-lg shadow-lg shadow-brand-500/30">{item.step}</div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">{item.title}</h3>
+                  <p className="text-slate-600 leading-relaxed">{item.description}</p>
+                  {i < 4 && <div className="h-12 w-0.5 bg-brand-200 ml-6 mt-6"></div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section className="py-20 bg-gradient-to-r from-brand-50 to-blue-50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Why Choose TextFlow?</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Built for businesses that want to scale their customer communication without complexity.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {[
+              { icon: Clock, title: "Fast Setup", description: "Get started in minutes without technical knowledge or complex configurations." },
+              { icon: Globe, title: "Global Reach", description: "Buy phone numbers and send SMS to customers in 180+ countries worldwide." },
+              { icon: Shield, title: "Secure & Compliant", description: "Enterprise-grade encryption and compliance with GDPR, CCPA, and data protection standards." },
+              { icon: TrendingUp, title: "Scale Easily", description: "Handle from dozens to millions of messages daily without infrastructure concerns." },
+              { icon: Bell, title: "Smart Notifications", description: "Get alerted instantly when customers reach out, never miss important messages." },
+              { icon: Users, title: "Team Friendly", description: "Collaborate seamlessly with your team on customer conversations with role-based access." },
+            ].map((benefit, i) => (
+              <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div className="p-3 bg-brand-100 text-brand-600 rounded-lg w-fit mb-4">
+                  <benefit.icon size={28} />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">{benefit.title}</h3>
+                <p className="text-slate-600 leading-relaxed text-sm">{benefit.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+        <div className="container mx-auto px-6 text-center">
+          <h2 className="text-3xl md:text-5xl font-extrabold mb-6">Ready to Transform Your Customer Communication?</h2>
+          <p className="text-lg text-slate-300 mb-12 max-w-2xl mx-auto">Join hundreds of businesses using TextFlow to manage their SMS communications more effectively.</p>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto">
+            <button
+              onClick={() => setIsSignupModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-700 transition-all duration-200 shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2"
+            >
+              <UserIcon size={20} />
+              Start Free Trial
+            </button>
+            <button
+              onClick={() => setIsLoginModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-white/10 border border-white/20 text-white rounded-xl font-bold hover:bg-white/20 transition-all duration-200 flex items-center justify-center gap-2"
+            >
+              <Lock size={20} />
+              Sign In
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-slate-300 py-12 border-t border-slate-800">
+        <div className="container mx-auto px-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h4 className="text-white font-bold mb-4 flex items-center gap-2">
+                <MessageSquare size={20} className="text-brand-500" />
+                TextFlow
+              </h4>
+              <p className="text-sm">The all-in-one SMS marketing and team management platform.</p>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Product</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button className="hover:text-white transition">Features</button></li>
+                <li><button className="hover:text-white transition">Security</button></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Company</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button className="hover:text-white transition">Blog</button></li>
+                <li><button className="hover:text-white transition">Support</button></li>
+                <li><button className="hover:text-white transition">Careers</button></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button onClick={() => onNavigate('privacy')} className="hover:text-white transition">Privacy Policy</button></li>
+                <li><button onClick={() => onNavigate('terms')} className="hover:text-white transition">Terms & Conditions</button></li>
+                <li><button className="hover:text-white transition">Cookies</button></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800 pt-8">
+            <p className="text-center text-sm">&copy; 2024 TextFlow. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
+
+      {/* Login Modal */}
+      <LoginModal
+        isOpen={isLoginModalOpen}
+        onClose={() => setIsLoginModalOpen(false)}
+        onSuccess={(user) => {
+          setIsLoginModalOpen(false);
+          onLogin(user);
+        }}
+      />
+
+      {/* Signup Modal */}
+      <SignupModal
+        isOpen={isSignupModalOpen}
+        onClose={() => setIsSignupModalOpen(false)}
+        onSuccess={(user) => {
+          setIsSignupModalOpen(false);
+          onSignup(user);
+        }}
+      />
+    </div>
+  );
+};
+
+// 1.5 Privacy Policy Page
+const PrivacyPolicyPage = ({ onNavigateHome }: { onNavigateHome: () => void }) => {
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-800">
+      {/* Header */}
+      <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <button onClick={onNavigateHome} className="flex items-center gap-2 text-slate-900 font-bold hover:text-brand-600 transition">
+          <ArrowRight size={20} className="rotate-180" />
+          <span>Back to Home</span>
+        </button>
+        <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-blue-600">TextFlow</span>
+        <div></div>
+      </nav>
+
+      {/* Content */}
+      <div className="max-w-3xl mx-auto px-6 py-16">
+        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Privacy Policy</h1>
+        <p className="text-slate-500 mb-8">Last updated: January 2024</p>
+
+        <div className="prose prose-slate max-w-none space-y-8">
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">1. Introduction</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow ("Company," "we," "us," or "our") operates the TextFlow platform ("Service"). This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you use our Service.
+            </p>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              Please read this Privacy Policy carefully. If you do not agree with our policies and practices, please do not use our Service. By accessing and using TextFlow, you acknowledge that you have read, understood, and agree to be bound by all the provisions of this Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Information We Collect</h2>
+            <h3 className="text-lg font-semibold text-slate-800 mb-3">2.1 Information You Provide</h3>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              We collect information that you voluntarily provide to us when you:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Create an account (name, email address, phone number)</li>
+              <li>Update your profile information</li>
+              <li>Make payments or manage billing</li>
+              <li>Contact us for support or feedback</li>
+              <li>Participate in surveys or promotions</li>
+              <li>Upload or send messages through our Service</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-3 mt-6">2.2 Information Collected Automatically</h3>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              When you use TextFlow, we automatically collect certain information:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Device information (type, operating system, browser type)</li>
+              <li>Usage data (features accessed, time spent, actions taken)</li>
+              <li>IP address and geographic location</li>
+              <li>Cookies and similar tracking technologies</li>
+              <li>Log files and analytics data</li>
+            </ul>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-3 mt-6">2.3 Information from Third Parties</h3>
+            <p className="text-slate-700 leading-relaxed">
+              We may receive information about you from third parties, including Twilio (for SMS service integration), payment processors, and analytics providers.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">3. How We Use Your Information</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              TextFlow uses the information we collect for various purposes:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Providing and maintaining the Service</li>
+              <li>Processing transactions and sending transactional communications</li>
+              <li>Improving and personalizing the Service</li>
+              <li>Sending promotional and marketing communications (with your consent)</li>
+              <li>Detecting, preventing, and addressing fraud and security issues</li>
+              <li>Complying with legal obligations</li>
+              <li>Conducting analytics and research</li>
+              <li>Responding to your inquiries and customer support requests</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">4. How We Share Your Information</h2>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We may share your information in the following circumstances:
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Service Providers</h3>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We share information with vendors and service providers who perform services on our behalf, including Twilio for SMS delivery, payment processors, hosting providers, and analytics companies. These service providers are contractually obligated to use your information only as necessary to provide services to us.
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Legal Requirements</h3>
+            <p className="text-slate-700 leading-relaxed mb-4">
+              We may disclose your information when required by law or when we have a good-faith belief that such disclosure is necessary to comply with legal obligations, protect our rights, or ensure the safety of our users.
+            </p>
+
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">Business Transfers</h3>
+            <p className="text-slate-700 leading-relaxed">
+              If TextFlow is involved in a merger, acquisition, bankruptcy, or asset sale, your information may be transferred as part of that transaction.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Data Security</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow implements comprehensive security measures to protect your personal information from unauthorized access, alteration, disclosure, or destruction. These measures include:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4 mt-3">
+              <li>End-to-end encryption for data in transit and at rest</li>
+              <li>Regular security audits and penetration testing</li>
+              <li>Role-based access controls</li>
+              <li>Secure authentication mechanisms</li>
+              <li>Compliance with industry security standards (SOC 2, ISO 27001)</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              However, no method of transmission over the Internet is 100% secure. While we strive to protect your information, we cannot guarantee absolute security.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">6. Your Privacy Rights</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              Depending on your location, you may have certain rights regarding your personal information:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li><strong>Access:</strong> The right to request a copy of your personal data</li>
+              <li><strong>Correction:</strong> The right to correct inaccurate or incomplete data</li>
+              <li><strong>Deletion:</strong> The right to request deletion of your data (subject to legal obligations)</li>
+              <li><strong>Portability:</strong> The right to receive your data in a structured, machine-readable format</li>
+              <li><strong>Opt-out:</strong> The right to opt-out of marketing communications</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              To exercise these rights, please contact us at privacy@textflow.com with your request.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Cookies and Tracking</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow uses cookies and similar tracking technologies to enhance your experience, remember your preferences, and understand how you use our Service. You can control cookie preferences through your browser settings. Note that disabling cookies may affect the functionality of certain features.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">8. Data Retention</h2>
+            <p className="text-slate-700 leading-relaxed">
+              We retain your personal information for as long as necessary to provide our Service, comply with legal obligations, and resolve disputes. When you delete your account, we will remove your personal data within 30 days, except where we are required to retain it for legal or regulatory purposes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">9. International Data Transfers</h2>
+            <p className="text-slate-700 leading-relaxed">
+              Your information may be transferred to, stored in, and processed in countries other than your country of residence. These countries may have data protection laws that differ from your home country. By using TextFlow, you consent to the transfer of your information to countries outside your country of residence.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">10. Children's Privacy</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow is not intended for individuals under the age of 13. We do not knowingly collect personal information from children under 13. If we discover that we have collected information from a child under 13, we will delete such information immediately.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">11. Changes to This Privacy Policy</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may update this Privacy Policy from time to time to reflect changes in our practices, technology, and legal requirements. We will notify you of any significant changes by posting the updated policy on our website and updating the "Last updated" date. Your continued use of TextFlow constitutes your acceptance of the updated Privacy Policy.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">12. Contact Us</h2>
+            <p className="text-slate-700 leading-relaxed">
+              If you have questions, concerns, or requests regarding this Privacy Policy or our privacy practices, please contact us at:
+            </p>
+            <div className="bg-slate-50 p-6 rounded-lg mt-4 text-slate-700">
+              <p className="font-semibold mb-2">TextFlow Privacy Team</p>
+              <p>Email: privacy@textflow.com</p>
+              <p>Address: 123 Business Street, Tech City, TC 12345</p>
+              <p>Phone: +1 (555) 123-4567</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// 1.6 Terms & Conditions Page
+const TermsConditionsPage = ({ onNavigateHome }: { onNavigateHome: () => void }) => {
+  return (
+    <div className="min-h-screen bg-white font-sans text-slate-800">
+      {/* Header */}
+      <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
+        <button onClick={onNavigateHome} className="flex items-center gap-2 text-slate-900 font-bold hover:text-brand-600 transition">
+          <ArrowRight size={20} className="rotate-180" />
+          <span>Back to Home</span>
+        </button>
+        <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-blue-600">TextFlow</span>
+        <div></div>
+      </nav>
+
+      {/* Content */}
+      <div className="max-w-3xl mx-auto px-6 py-16">
+        <h1 className="text-4xl font-extrabold text-slate-900 mb-2">Terms & Conditions</h1>
+        <p className="text-slate-500 mb-8">Last updated: January 2024</p>
+
+        <div className="prose prose-slate max-w-none space-y-8">
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">1. Agreement to Terms</h2>
+            <p className="text-slate-700 leading-relaxed">
+              By accessing and using TextFlow ("Service"), you agree to be bound by these Terms and Conditions. If you do not agree to abide by the above, please do not use this Service. TextFlow reserves the right to modify these terms and conditions at any time, effective immediately upon posting to the website. Your continued use of this website following the posting of revised terms means that you accept and agree to the changes.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">2. Use License</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              Permission is granted to temporarily download one copy of the materials (information or software) on TextFlow's website for personal, non-commercial transitory viewing only. This is the grant of a license, not a transfer of title, and under this license you may not:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Modifying or copying the materials</li>
+              <li>Using the materials for any commercial purpose or for any public display</li>
+              <li>Attempting to decompile or reverse engineer any software contained on TextFlow</li>
+              <li>Removing any copyright or other proprietary notations from the materials</li>
+              <li>Transferring the materials to another person or "mirroring" the materials on any other server</li>
+              <li>Using the Service for any unlawful purpose or in violation of any applicable laws or regulations</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">3. Disclaimer</h2>
+            <p className="text-slate-700 leading-relaxed">
+              The materials on TextFlow's website are provided on an 'as is' basis. TextFlow makes no warranties, expressed or implied, and hereby disclaims and negates all other warranties including, without limitation, implied warranties or conditions of merchantability, fitness for a particular purpose, or non-infringement of intellectual property or other violation of rights.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">4. Limitations</h2>
+            <p className="text-slate-700 leading-relaxed">
+              In no event shall TextFlow or its suppliers be liable for any damages (including, without limitation, damages for loss of data or profit, or due to business interruption) arising out of the use or inability to use the materials on TextFlow's website, even if TextFlow or a TextFlow authorized representative has been notified orally or in writing of the possibility of such damage.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">5. Accuracy of Materials</h2>
+            <p className="text-slate-700 leading-relaxed">
+              The materials appearing on TextFlow's website could include technical, typographical, or photographic errors. TextFlow does not warrant that any of the materials on its website are accurate, complete, or current. TextFlow may make changes to the materials contained on its website at any time without notice.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">6. Links</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow has not reviewed all of the sites linked to its website and is not responsible for the contents of any such linked site. The inclusion of any link does not imply endorsement by TextFlow of the site. Use of any such linked website is at the user's own risk.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">7. Modifications</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may revise these Terms and Conditions at any time without notice. By using this website, you are agreeing to be bound by the then current version of these Terms and Conditions.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">8. Governing Law</h2>
+            <p className="text-slate-700 leading-relaxed">
+              These Terms and Conditions and any separate agreements we provide to enforce its terms are governed by and construed in accordance with the laws of the United States, and you irrevocably submit to the exclusive jurisdiction of the courts in that location.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">9. User Accounts</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              When you create an account on TextFlow, you are responsible for:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Providing accurate, current, and complete information</li>
+              <li>Maintaining the security of your password and account</li>
+              <li>All activity that occurs under your account</li>
+              <li>Notifying us immediately of any unauthorized use of your account</li>
+            </ul>
+            <p className="text-slate-700 leading-relaxed mt-4">
+              You agree not to create accounts using false information or impersonate others.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">10. Prohibited Conduct</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              You agree not to use TextFlow for:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>Sending unsolicited messages or spam</li>
+              <li>Phishing, harassment, or threats</li>
+              <li>Violating any applicable laws or regulations</li>
+              <li>Infringing on intellectual property rights</li>
+              <li>Attempting to gain unauthorized access to our systems</li>
+              <li>Sending messages that contain malware or viruses</li>
+              <li>Any illegal or unethical purposes</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">11. Intellectual Property Rights</h2>
+            <p className="text-slate-700 leading-relaxed">
+              All content on TextFlow, including text, graphics, logos, images, and software, is the property of TextFlow or its content suppliers and is protected by international copyright laws. You may not reproduce, distribute, or transmit any content without our prior written permission.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">12. Service Interruption</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow reserves the right to interrupt or discontinue the Service at any time for maintenance, updates, or other reasons. We will attempt to provide reasonable notice of planned outages. TextFlow is not liable for any interruption or discontinuation of the Service.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">13. Payment Terms</h2>
+            <p className="text-slate-700 leading-relaxed mb-3">
+              If you use paid features of TextFlow:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-slate-700 ml-4">
+              <li>You agree to pay all fees and charges that you incur</li>
+              <li>Billing is on a monthly or annual basis as selected</li>
+              <li>Prices are subject to change with 30 days' notice</li>
+              <li>Cancellation must be requested through your account settings</li>
+              <li>Refunds are subject to our refund policy</li>
+            </ul>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">14. Termination</h2>
+            <p className="text-slate-700 leading-relaxed">
+              TextFlow may terminate or suspend your account immediately, without prior notice or liability, if you breach any of these Terms and Conditions or violate any applicable laws. Upon termination, your right to use the Service will immediately cease. You are responsible for backing up any content you have stored in your account.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-2xl font-bold text-slate-900 mb-4">15. Contact Information</h2>
+            <p className="text-slate-700 leading-relaxed">
+              If you have any questions about these Terms and Conditions, please contact us at:
+            </p>
+            <div className="bg-slate-50 p-6 rounded-lg mt-4 text-slate-700">
+              <p className="font-semibold mb-2">TextFlow Legal Team</p>
+              <p>Email: legal@textflow.com</p>
+              <p>Address: 123 Business Street, Tech City, TC 12345</p>
+              <p>Phone: +1 (555) 123-4567</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Login Modal Component
+const LoginModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: (user: User) => void }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setIsLoading(true);
+    try {
+      const user = await api.login(email);
+      onSuccess(user as any);
+    } catch (err: any) {
+      setError(err.message || 'Login failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 text-lg">Login to TextFlow</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full transition text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+        <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+              <AlertCircle size={16} />
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+              <input
+                required
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Logging in...' : 'Access Dashboard'} {!isLoading && <ArrowRight size={18} />}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Signup Modal Component
+const SignupModal = ({ isOpen, onClose, onSuccess }: { isOpen: boolean; onClose: () => void; onSuccess: (user: User) => void }) => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+
+    setError('');
+    setIsLoading(true);
+    try {
+      const user = await api.signup(name, email);
+      onSuccess(user as any);
+    } catch (err: any) {
+      setError(err.message || 'Signup failed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200 border border-slate-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 className="font-bold text-gray-800 text-lg">Create Account</h3>
+          <button onClick={onClose} className="p-1 hover:bg-gray-200 rounded-full transition text-gray-400 hover:text-gray-600"><X size={20} /></button>
+        </div>
+        <div className="p-6">
+          {error && (
+            <div className="mb-4 p-3 bg-red-100 text-red-700 rounded-lg flex items-center gap-2 text-sm">
+              <AlertCircle size={16} />
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Full Name</label>
+              <input
+                required
+                type="text"
+                value={name}
+                onChange={e => setName(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="John Doe"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Email Address</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="you@company.com"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Password</label>
+              <input
+                required
+                type="password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-1">Confirm Password</label>
+              <input
+                required
+                type="password"
+                value={confirmPassword}
+                onChange={e => setConfirmPassword(e.target.value)}
+                disabled={isLoading}
+                className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition disabled:opacity-50 disabled:cursor-not-allowed"
+                placeholder="••••••••"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-lg transition shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isLoading ? 'Creating Account...' : 'Create Admin Account'} {!isLoading && <ArrowRight size={18} />}
+            </button>
+          </form>
+        </div>
+      </div>
     </div>
   );
 };
@@ -1403,6 +2103,7 @@ const SettingsView = ({ user }: { user: User }) => {
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [view, setView] = useState<'dashboard' | 'conversation' | 'buy_numbers' | 'active_numbers' | 'team' | 'wallet' | 'settings'>('dashboard');
+  const [page, setPage] = useState<'home' | 'privacy' | 'terms'>('home');
   const [assignedNumber, setAssignedNumber] = useState<string>('');
 
   // Hydrate user on load
@@ -1430,6 +2131,11 @@ export default function App() {
   const handleLogout = () => {
     api.clearAuth();
     setUser(null);
+    setPage('home');
+  };
+
+  const handleNavigate = (newPage: string) => {
+    setPage(newPage as 'home' | 'privacy' | 'terms');
   };
 
   // Get assigned numbers for dropdown
@@ -1460,7 +2166,13 @@ export default function App() {
   }, [user]);
 
   if (!user) {
-    return <LandingPage onLogin={handleLogin} onSignup={handleSignup} />;
+    if (page === 'privacy') {
+      return <PrivacyPolicyPage onNavigateHome={() => setPage('home')} />;
+    }
+    if (page === 'terms') {
+      return <TermsConditionsPage onNavigateHome={() => setPage('home')} />;
+    }
+    return <LandingPage onLogin={handleLogin} onSignup={handleSignup} onNavigate={handleNavigate} />;
   }
 
   const NavItem = ({ id, icon: Icon, label, restrictedToAdmin }: any) => {

@@ -3,7 +3,40 @@ import { store } from './store';
 
 const API_BASE = '/.netlify/functions';
 let authToken = localStorage.getItem('authToken') || '';
-const USE_MOCK_API = import.meta.env.VITE_USE_MOCK_API === 'true';
+let API_AVAILABLE: boolean | null = null;
+let CHECKED_API_AVAILABILITY = false;
+
+// Get whether to use mock API - check env first, then try to detect API availability
+function shouldUseMockApi(): boolean {
+  // If explicitly set in environment, use that
+  const envVal = import.meta.env.VITE_USE_MOCK_API;
+  if (envVal === 'true') return true;
+  if (envVal === 'false') return false;
+
+  // Otherwise, if API is confirmed unavailable, use mock
+  if (API_AVAILABLE === false) return true;
+
+  // Default: try real API
+  return false;
+}
+
+// Auto-detect if API is available
+async function checkApiAvailable(): Promise<boolean> {
+  if (CHECKED_API_AVAILABILITY) return API_AVAILABLE !== false;
+
+  CHECKED_API_AVAILABILITY = true;
+  try {
+    const response = await fetch(`${API_BASE}/auth`, {
+      method: 'HEAD',
+      headers: { 'Content-Type': 'application/json' },
+    });
+    API_AVAILABLE = response.ok || response.status !== 404;
+  } catch (e) {
+    API_AVAILABLE = false;
+  }
+
+  return API_AVAILABLE;
+}
 
 export const api = {
   setAuthToken(token: string) {
@@ -24,6 +57,16 @@ export const api = {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<T> {
+    // Check if API is available on first request
+    if (API_AVAILABLE === null && !shouldUseMockApi()) {
+      await checkApiAvailable();
+    }
+
+    // If mock API is enabled, this shouldn't be called - it means a method didn't check shouldUseMockApi()
+    if (shouldUseMockApi()) {
+      throw new Error('Method should check shouldUseMockApi() before calling makeRequest');
+    }
+
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
       ...options.headers,
@@ -48,7 +91,13 @@ export const api = {
         throw new Error(`API Error: ${response.status}`);
       }
 
-      const data = await response.json();
+      // Get response text first to handle non-JSON responses
+      const text = await response.text();
+      if (!text) {
+        throw new Error('Empty response from API');
+      }
+
+      const data = JSON.parse(text);
       if (!data.success) {
         throw new Error(data.error || 'API Error');
       }
@@ -72,7 +121,7 @@ export const api = {
 
   // Auth endpoints
   async login(email: string): Promise<User & { token: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.login(email);
       if (!user) throw new Error('User not found');
       const token = 'mock_' + user.id;
@@ -97,7 +146,7 @@ export const api = {
     email: string,
     password: string = 'Member123!'
   ): Promise<User & { token: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.signup(name, email);
       const token = 'mock_' + user.id;
       this.setAuthToken(token);
@@ -118,7 +167,7 @@ export const api = {
 
   // Contacts endpoints
   async getContacts(): Promise<Contact[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       return store.getContacts(user.role === Role.ADMIN ? user.id : user.adminId!);
@@ -127,7 +176,7 @@ export const api = {
   },
 
   async createContact(phoneNumber: string, name?: string): Promise<Contact> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       return store.createContact(user.role === Role.ADMIN ? user.id : user.adminId!, phoneNumber, name);
@@ -142,7 +191,7 @@ export const api = {
     contactId: string,
     updates: Partial<Contact>
   ): Promise<Contact> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       store.updateContact(contactId, updates);
       const contacts = store.contacts;
       return contacts.find(c => c.id === contactId) as Contact;
@@ -154,7 +203,7 @@ export const api = {
   },
 
   async deleteContact(contactId: string): Promise<{ id: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       store.deleteContact(contactId);
       return { id: contactId };
     }
@@ -165,14 +214,14 @@ export const api = {
 
   // Messages endpoints
   async getMessages(contactId: string): Promise<Message[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       return store.getMessages(contactId);
     }
     return this.makeRequest(`/messages?contactId=${contactId}`);
   },
 
   async sendMessage(contactId: string, body: string): Promise<Message> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       store.sendMessage(contactId, body, user.id);
@@ -187,7 +236,7 @@ export const api = {
 
   // Numbers endpoints
   async getNumbers(): Promise<TwilioNumber[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       return store.getMyNumbers(user.id);
@@ -196,14 +245,14 @@ export const api = {
   },
 
   async getAvailableNumbers(): Promise<TwilioNumber[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       return store.getAvailableNumbers();
     }
     return this.makeRequest('/numbers?available=true');
   },
 
   async buyNumber(numberId: string): Promise<TwilioNumber> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       if (!store.buyNumber(numberId, user.id)) {
@@ -221,7 +270,7 @@ export const api = {
     numberId: string,
     memberId: string | null
   ): Promise<{ id: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       store.assignNumber(numberId, memberId);
       return { id: numberId };
     }
@@ -233,7 +282,7 @@ export const api = {
 
   // Team endpoints
   async getTeamMembers(): Promise<User[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       return store.getTeamMembers(user.id);
@@ -242,7 +291,7 @@ export const api = {
   },
 
   async createTeamMember(name: string, email: string): Promise<User> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       return store.createTeamMember(user.id, name, email);
@@ -254,7 +303,7 @@ export const api = {
   },
 
   async deleteTeamMember(memberId: string): Promise<{ id: string }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       store.deleteTeamMember(memberId);
       return { id: memberId };
     }
@@ -265,7 +314,7 @@ export const api = {
 
   // Wallet endpoints
   async getBalance(): Promise<{ balance: number }> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       const u = store.users.find(u => u.id === user.id);
@@ -275,14 +324,14 @@ export const api = {
   },
 
   async getTransactions(): Promise<Transaction[]> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       return store.getTransactions();
     }
     return this.makeRequest('/wallet');
   },
 
   async deposit(amount: number): Promise<Transaction> {
-    if (USE_MOCK_API) {
+    if (shouldUseMockApi()) {
       const user = store.currentUser;
       if (!user) throw new Error('Not authenticated');
       store.deposit(user.id, amount);
@@ -299,6 +348,9 @@ export const api = {
     accountSid: string,
     authToken: string
   ): Promise<{ message: string }> {
+    if (shouldUseMockApi()) {
+      return { message: 'Twilio credentials saved (mock mode)' };
+    }
     return this.makeRequest('/twilio', {
       method: 'POST',
       body: JSON.stringify({ action: 'save-credentials', accountSid, authToken }),
@@ -306,6 +358,9 @@ export const api = {
   },
 
   async getTwilioStatus(): Promise<{ connected: boolean; accountSid: string | null }> {
+    if (shouldUseMockApi()) {
+      return { connected: false, accountSid: null };
+    }
     return this.makeRequest('/twilio?connected=true');
   },
 
@@ -317,14 +372,30 @@ export const api = {
     connected: boolean;
     status: string;
   }> {
+    if (shouldUseMockApi()) {
+      return {
+        accountSid: 'mock_account',
+        accountName: 'Mock Twilio Account',
+        balance: 50.00,
+        currency: 'USD',
+        connected: false,
+        status: 'trial',
+      };
+    }
     return this.makeRequest('/twilio?account=true');
   },
 
   async getTwilioAvailableNumbers(country: string = 'US'): Promise<any[]> {
+    if (shouldUseMockApi()) {
+      return [];
+    }
     return this.makeRequest(`/twilio?available-numbers=true&country=${country}`);
   },
 
   async purchaseTwilioNumber(phoneNumber: string): Promise<any> {
+    if (shouldUseMockApi()) {
+      return { success: true, message: 'Number purchased in mock mode' };
+    }
     return this.makeRequest('/twilio', {
       method: 'POST',
       body: JSON.stringify({ action: 'purchase-number', phoneNumber }),
@@ -332,6 +403,9 @@ export const api = {
   },
 
   async getTwilioUsage(): Promise<any[]> {
+    if (shouldUseMockApi()) {
+      return [];
+    }
     return this.makeRequest('/twilio?usage=true');
   },
 };
