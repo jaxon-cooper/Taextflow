@@ -104,6 +104,8 @@ export default async (event: any, context: any) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        organizationId: user.organizationId,
+        adminId: user.adminId,
         avatar: user.avatar,
         walletBalance: user.walletBalance || 0
       });
