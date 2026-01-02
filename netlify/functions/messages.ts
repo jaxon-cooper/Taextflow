@@ -66,14 +66,60 @@ export default async (event: any, context: any) => {
         return errorResponse('Contact ID and message body are required', 400);
       }
 
-      // Verify user owns this contact
+      // Get sender user info
+      const sender = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+      if (!sender) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Determine admin ID (if member, use their admin, otherwise use themselves)
+      const adminId = sender.role === 'ADMIN' ? userId : sender.adminId;
+
+      // Verify user can access this contact
       const contact = await db.collection('contacts').findOne({
         _id: new ObjectId(contactId),
-        adminId: userId
+        adminId: adminId
       });
 
       if (!contact) {
         return errorResponse('Contact not found', 404);
+      }
+
+      // Get admin's organization and Twilio credentials
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      let messageStatus = 'sent';
+      let twilioSid = null;
+
+      // If Twilio is connected, send actual SMS
+      if (org?.twilioAccountSid && org?.twilioAuthToken) {
+        try {
+          // Get the phone number this message should be sent from
+          const senderNumber = await db.collection('numbers').findOne({
+            adminId: adminId,
+            assignedToMemberId: sender.role === 'MEMBER' ? userId : null
+          });
+
+          if (!senderNumber) {
+            return errorResponse('No phone number assigned for SMS', 400);
+          }
+
+          const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
+
+          // Send SMS via Twilio
+          const smsResult = await client.messages.create({
+            body: messageBody,
+            from: senderNumber.phoneNumber,
+            to: contact.phoneNumber
+          });
+
+          messageStatus = 'delivered';
+          twilioSid = smsResult.sid;
+        } catch (err: any) {
+          console.error('Failed to send SMS via Twilio:', err.message);
+          // Continue to save message even if SMS send fails
+          messageStatus = 'failed';
+        }
       }
 
       const newMessage = {
@@ -81,8 +127,9 @@ export default async (event: any, context: any) => {
         direction: 'outbound',
         body: messageBody,
         timestamp: Date.now(),
-        status: 'sent',
-        senderMemberId: userId,
+        status: messageStatus,
+        senderMemberId: sender.role === 'MEMBER' ? userId : null,
+        twilioSid,
         createdAt: new Date()
       };
 
