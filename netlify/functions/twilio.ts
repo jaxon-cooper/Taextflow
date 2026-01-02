@@ -113,35 +113,67 @@ export default async (event: any, context: any) => {
       }
 
       const country = event.queryStringParameters?.country || 'US';
+      const state = event.queryStringParameters?.state;
 
       try {
         const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
-        // Get available phone numbers
+        // Get available phone numbers with proper parameters
+        const searchOptions: any = {
+          areaCode: null,
+          contains: null
+        };
+
+        // Use state for US/CA, otherwise just country
+        if (state && (country === 'US' || country === 'CA')) {
+          searchOptions.excludeAllAddressRequired = true;
+        }
+
         const numbers = await client.availablePhoneNumbers.list(country);
 
         if (!numbers || numbers.length === 0) {
           return successResponse([]);
         }
 
-        // Return local numbers
-        const local = numbers.find((n: any) => n.local);
-        if (!local || !local.phoneNumbers) {
-          return successResponse([]);
+        // Filter based on state if provided
+        let results = numbers;
+
+        if (state && (country === 'US' || country === 'CA')) {
+          results = results.filter((n: any) => {
+            if (n.local && n.local.phoneNumbers) {
+              return n.local.phoneNumbers.some((num: any) => num.region === state);
+            }
+            return false;
+          });
         }
 
-        const availableNumbers = local.phoneNumbers.slice(0, 10).map((num: any) => ({
-          id: num.phoneNumber,
-          phoneNumber: num.phoneNumber,
-          friendlyName: num.friendlyName,
-          cost: 1.0, // Default cost, can be customized
-          region: country,
-          isoCountry: num.isoCountry,
-          capabilities: num.capabilities,
-        }));
+        const availableNumbers: any[] = [];
 
-        return successResponse(availableNumbers);
+        // Get local numbers first
+        for (const numberSet of results) {
+          if (numberSet.local && numberSet.local.phoneNumbers) {
+            const filtered = state && (country === 'US' || country === 'CA')
+              ? numberSet.local.phoneNumbers.filter((num: any) => num.region === state)
+              : numberSet.local.phoneNumbers;
+
+            filtered.slice(0, 5).forEach((num: any) => {
+              availableNumbers.push({
+                id: num.phoneNumber,
+                phoneNumber: num.phoneNumber,
+                friendlyName: num.friendlyName,
+                cost: 1.0,
+                region: country,
+                state: num.region || state || null,
+                isoCountry: num.isoCountry,
+                capabilities: num.capabilities,
+              });
+            });
+          }
+        }
+
+        return successResponse(availableNumbers.slice(0, 10));
       } catch (err: any) {
+        console.error('Twilio error:', err);
         return errorResponse('Failed to fetch available numbers: ' + err.message, 500);
       }
     }
