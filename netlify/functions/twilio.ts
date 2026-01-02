@@ -18,7 +18,7 @@ export default async (event: any, context: any) => {
 
     const body = event.body ? JSON.parse(event.body) : {};
 
-    // Save Twilio credentials
+    // Save Twilio credentials to organization
     if (event.httpMethod === 'POST' && body.action === 'save-credentials') {
       const { accountSid, authToken } = body;
 
@@ -27,13 +27,24 @@ export default async (event: any, context: any) => {
       }
 
       try {
+        // Get user to find their organization
+        const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+        if (!user) {
+          return errorResponse('User not found', 404);
+        }
+
+        // Only admin can save credentials
+        if (user.role !== 'ADMIN') {
+          return errorResponse('Only admins can connect Twilio', 403);
+        }
+
         // Verify credentials by making a test API call
         const client = twilio(accountSid, authToken);
         await client.api.accounts(accountSid).fetch();
 
-        // Save credentials to database
-        await db.collection('users').updateOne(
-          { _id: new ObjectId(userId) },
+        // Save credentials to organization (shared across team)
+        await db.collection('organizations').updateOne(
+          { adminId: userId },
           {
             $set: {
               twilioAccountSid: accountSid,
@@ -43,7 +54,7 @@ export default async (event: any, context: any) => {
           }
         );
 
-        return successResponse({ message: 'Twilio credentials saved successfully' });
+        return successResponse({ message: 'Twilio credentials saved successfully for your team' });
       } catch (err: any) {
         return errorResponse('Invalid Twilio credentials: ' + err.message, 400);
       }
