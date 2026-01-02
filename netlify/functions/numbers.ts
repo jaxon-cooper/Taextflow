@@ -41,7 +41,17 @@ export default async (event: any, context: any) => {
 
     // Get user's numbers
     if (event.httpMethod === 'GET') {
-      const numbers = await db.collection('numbers').find({ adminId: userId }).toArray();
+      // Determine admin ID (if member, use their admin, otherwise use themselves)
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+
+      let query: any = { adminId };
+
+      // If team member, only show numbers assigned to them
+      if (user.role === 'MEMBER') {
+        query.assignedToMemberId = userId;
+      }
+
+      const numbers = await db.collection('numbers').find(query).toArray();
 
       return successResponse(numbers.map(n => ({
         ...n,

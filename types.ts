@@ -1,4 +1,3 @@
-
 export enum Role {
   ADMIN = 'ADMIN',
   MEMBER = 'MEMBER'
@@ -9,10 +8,21 @@ export interface User {
   name: string;
   email: string;
   role: Role;
-  adminId?: string; // If member, who created them
+  organizationId: string; // All users linked to an organization
+  adminId?: string; // If member, who is the admin of their organization
   avatar?: string;
   walletBalance?: number; // Only for admin
   password?: string; // For mock auth
+}
+
+export interface Organization {
+  id: string;
+  adminId: string;
+  name: string;
+  twilioAccountSid?: string;
+  twilioAuthToken?: string;
+  twilioConnectedAt?: string;
+  createdAt: string;
 }
 
 export interface TwilioCredential {
@@ -28,6 +38,7 @@ export interface TwilioNumber {
   purchasedAt?: string;
   assignedToMemberId?: string | null; // null means unassigned (or assigned to admin by default)
   region: string;
+  state?: string | null; // State/Province for numbers in US/CA/AU
 }
 
 export interface Contact {

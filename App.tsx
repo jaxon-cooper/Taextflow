@@ -1421,6 +1421,22 @@ const BuyNumbersView = ({ user }: { user: User }) => {
   const [isTwilioConnected, setIsTwilioConnected] = useState(false);
   const [error, setError] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('US');
+  const [selectedState, setSelectedState] = useState('');
+  const [availableStates, setAvailableStates] = useState<string[]>([]);
+
+  const countryStateMap: { [key: string]: string[] } = {
+    US: ['AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ', 'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC', 'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'],
+    CA: ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'],
+    AU: ['NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'],
+    GB: []
+  };
+
+  // Update available states when country changes
+  useEffect(() => {
+    const states = countryStateMap[selectedCountry] || [];
+    setAvailableStates(states);
+    setSelectedState(''); // Reset state when country changes
+  }, [selectedCountry]);
 
   useEffect(() => {
     const checkAndFetch = async () => {
@@ -1436,7 +1452,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
         }
 
         setIsTwilioConnected(true);
-        const nums = await api.getTwilioAvailableNumbers(selectedCountry);
+        const nums = await api.getTwilioAvailableNumbers(selectedCountry, selectedState || undefined);
         setAvailable(nums || []);
       } catch (err: any) {
         setError(err.message || 'Failed to load available numbers. Please connect your Twilio account.');
@@ -1445,7 +1461,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
     };
 
     checkAndFetch();
-  }, [selectedCountry]);
+  }, [selectedCountry, selectedState]);
 
   const handleBuy = async (phoneNumber: string) => {
     try {
@@ -1494,7 +1510,7 @@ const BuyNumbersView = ({ user }: { user: User }) => {
         </div>
       ) : (
         <>
-          <div className="mb-6 flex items-center gap-4">
+          <div className="mb-6 flex flex-col md:flex-row items-start md:items-end gap-4">
             <div>
               <label className="block text-sm font-semibold text-slate-700 mb-2">Select Country</label>
               <select
@@ -1508,6 +1524,22 @@ const BuyNumbersView = ({ user }: { user: User }) => {
                 <option value="CA">🇨🇦 Canada</option>
               </select>
             </div>
+
+            {availableStates.length > 0 && (
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Select State/Province</label>
+                <select
+                  value={selectedState}
+                  onChange={(e) => setSelectedState(e.target.value)}
+                  className="px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 outline-none"
+                >
+                  <option value="">All {selectedCountry === 'US' ? 'States' : selectedCountry === 'CA' ? 'Provinces' : 'Regions'}</option>
+                  {availableStates.map(state => (
+                    <option key={state} value={state}>{state}</option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {available.length === 0 ? (
@@ -1602,7 +1634,8 @@ const ActiveNumbersView = ({ user }: { user: User }) => {
           <thead className="bg-slate-50 border-b border-slate-100">
             <tr>
               <th className="p-4 font-semibold text-slate-600">Phone Number</th>
-              <th className="p-4 font-semibold text-slate-600">Region</th>
+              <th className="p-4 font-semibold text-slate-600">Country</th>
+              <th className="p-4 font-semibold text-slate-600">State/Province</th>
               <th className="p-4 font-semibold text-slate-600">Monthly Cost</th>
               <th className="p-4 font-semibold text-slate-600">Assigned To</th>
               <th className="p-4 font-semibold text-slate-600">Actions</th>
@@ -1613,9 +1646,10 @@ const ActiveNumbersView = ({ user }: { user: User }) => {
               <tr key={num.id} className="hover:bg-slate-50/50 transition">
                 <td className="p-4 font-medium text-slate-800">{num.friendlyName}</td>
                 <td className="p-4"><Badge color="purple">{num.region}</Badge></td>
+                <td className="p-4 text-slate-600">{num.state || '—'}</td>
                 <td className="p-4 text-slate-600">${num.cost.toFixed(2)}</td>
                 <td className="p-4">
-                  <select 
+                  <select
                     className="bg-white border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-brand-500 focus:border-brand-500 block w-full p-2.5 outline-none"
                     value={num.assignedToMemberId || 'unassigned'}
                     onChange={(e) => handleAssign(num.id, e.target.value)}

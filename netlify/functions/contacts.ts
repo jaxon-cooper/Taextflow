@@ -17,9 +17,18 @@ export default async (event: any, context: any) => {
 
     // Get all contacts for user
     if (event.httpMethod === 'GET') {
+      // Get user to check their role
+      const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Determine admin ID (if member, use their admin, otherwise use themselves)
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+
       const contacts = await db
         .collection('contacts')
-        .find({ adminId: userId })
+        .find({ adminId })
         .sort({ lastMessageTime: -1 })
         .toArray();
 

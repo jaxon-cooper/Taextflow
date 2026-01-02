@@ -165,6 +165,15 @@ export const api = {
     return user;
   },
 
+  async verifyToken(): Promise<User> {
+    if (shouldUseMockApi()) {
+      const user = store.currentUser;
+      if (!user) throw new Error('Not authenticated');
+      return user;
+    }
+    return this.makeRequest('/auth?verify=true');
+  },
+
   // Contacts endpoints
   async getContacts(): Promise<Contact[]> {
     if (shouldUseMockApi()) {
@@ -349,6 +358,7 @@ export const api = {
     authToken: string
   ): Promise<{ message: string }> {
     if (shouldUseMockApi()) {
+      store.saveTwilioCredentials(accountSid, authToken);
       return { message: 'Twilio credentials saved (mock mode)' };
     }
     return this.makeRequest('/twilio', {
@@ -359,7 +369,7 @@ export const api = {
 
   async getTwilioStatus(): Promise<{ connected: boolean; accountSid: string | null }> {
     if (shouldUseMockApi()) {
-      return { connected: false, accountSid: null };
+      return store.getTwilioStatus() as any;
     }
     return this.makeRequest('/twilio?connected=true');
   },
@@ -373,23 +383,36 @@ export const api = {
     status: string;
   }> {
     if (shouldUseMockApi()) {
-      return {
-        accountSid: 'mock_account',
-        accountName: 'Mock Twilio Account',
-        balance: 50.00,
-        currency: 'USD',
-        connected: false,
-        status: 'trial',
-      };
+      return store.getTwilioAccount() as any;
     }
     return this.makeRequest('/twilio?account=true');
   },
 
-  async getTwilioAvailableNumbers(country: string = 'US'): Promise<any[]> {
+  async getTwilioAvailableNumbers(country: string = 'US', state?: string): Promise<any[]> {
     if (shouldUseMockApi()) {
       return [];
     }
-    return this.makeRequest(`/twilio?available-numbers=true&country=${country}`);
+    const stateParam = state ? `&state=${state}` : '';
+    return this.makeRequest(`/twilio?available-numbers=true&country=${country}${stateParam}`);
+  },
+
+  async getTwilioStates(country: string): Promise<string[]> {
+    // Return available states for a given country
+    const states: { [key: string]: string[] } = {
+      US: [
+        'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
+        'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
+        'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
+        'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
+        'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
+      ],
+      CA: [
+        'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'
+      ],
+      AU: ['NSW', 'QLD', 'SA', 'TAS', 'VIC', 'WA'],
+      GB: []
+    };
+    return states[country] || [];
   },
 
   async purchaseTwilioNumber(phoneNumber: string): Promise<any> {

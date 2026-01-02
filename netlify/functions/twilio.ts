@@ -18,7 +18,7 @@ export default async (event: any, context: any) => {
 
     const body = event.body ? JSON.parse(event.body) : {};
 
-    // Save Twilio credentials
+    // Save Twilio credentials to organization
     if (event.httpMethod === 'POST' && body.action === 'save-credentials') {
       const { accountSid, authToken } = body;
 
@@ -27,13 +27,24 @@ export default async (event: any, context: any) => {
       }
 
       try {
+        // Get user to find their organization
+        const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
+        if (!user) {
+          return errorResponse('User not found', 404);
+        }
+
+        // Only admin can save credentials
+        if (user.role !== 'ADMIN') {
+          return errorResponse('Only admins can connect Twilio', 403);
+        }
+
         // Verify credentials by making a test API call
         const client = twilio(accountSid, authToken);
         await client.api.accounts(accountSid).fetch();
 
-        // Save credentials to database
-        await db.collection('users').updateOne(
-          { _id: new ObjectId(userId) },
+        // Save credentials to organization (shared across team)
+        await db.collection('organizations').updateOne(
+          { adminId: userId },
           {
             $set: {
               twilioAccountSid: accountSid,
@@ -43,7 +54,7 @@ export default async (event: any, context: any) => {
           }
         );
 
-        return successResponse({ message: 'Twilio credentials saved successfully' });
+        return successResponse({ message: 'Twilio credentials saved successfully for your team' });
       } catch (err: any) {
         return errorResponse('Invalid Twilio credentials: ' + err.message, 400);
       }
@@ -53,16 +64,24 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('account')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get organization (admin's org) - either user's own or their admin's
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
-        const account = await client.api.accounts(user.twilioAccountSid).fetch();
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
+        const account = await client.api.accounts(org.twilioAccountSid).fetch();
 
         // Fetch balance information
-        const balance = await client.api.accounts(user.twilioAccountSid).balance.fetch();
+        const balance = await client.api.accounts(org.twilioAccountSid).balance.fetch();
 
         return successResponse({
           accountSid: account.sid,
@@ -81,40 +100,80 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('available-numbers')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get admin's organization credentials
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       const country = event.queryStringParameters?.country || 'US';
+      const state = event.queryStringParameters?.state;
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
-        // Get available phone numbers
+        // Get available phone numbers with proper parameters
+        const searchOptions: any = {
+          areaCode: null,
+          contains: null
+        };
+
+        // Use state for US/CA, otherwise just country
+        if (state && (country === 'US' || country === 'CA')) {
+          searchOptions.excludeAllAddressRequired = true;
+        }
+
         const numbers = await client.availablePhoneNumbers.list(country);
 
         if (!numbers || numbers.length === 0) {
           return successResponse([]);
         }
 
-        // Return local numbers
-        const local = numbers.find((n: any) => n.local);
-        if (!local || !local.phoneNumbers) {
-          return successResponse([]);
+        // Filter based on state if provided
+        let results = numbers;
+
+        if (state && (country === 'US' || country === 'CA')) {
+          results = results.filter((n: any) => {
+            if (n.local && n.local.phoneNumbers) {
+              return n.local.phoneNumbers.some((num: any) => num.region === state);
+            }
+            return false;
+          });
         }
 
-        const availableNumbers = local.phoneNumbers.slice(0, 10).map((num: any) => ({
-          id: num.phoneNumber,
-          phoneNumber: num.phoneNumber,
-          friendlyName: num.friendlyName,
-          cost: 1.0, // Default cost, can be customized
-          region: country,
-          isoCountry: num.isoCountry,
-          capabilities: num.capabilities,
-        }));
+        const availableNumbers: any[] = [];
 
-        return successResponse(availableNumbers);
+        // Get local numbers first
+        for (const numberSet of results) {
+          if (numberSet.local && numberSet.local.phoneNumbers) {
+            const filtered = state && (country === 'US' || country === 'CA')
+              ? numberSet.local.phoneNumbers.filter((num: any) => num.region === state)
+              : numberSet.local.phoneNumbers;
+
+            filtered.slice(0, 5).forEach((num: any) => {
+              availableNumbers.push({
+                id: num.phoneNumber,
+                phoneNumber: num.phoneNumber,
+                friendlyName: num.friendlyName,
+                cost: 1.0,
+                region: country,
+                state: num.region || state || null,
+                isoCountry: num.isoCountry,
+                capabilities: num.capabilities,
+              });
+            });
+          }
+        }
+
+        return successResponse(availableNumbers.slice(0, 10));
       } catch (err: any) {
+        console.error('Twilio error:', err);
         return errorResponse('Failed to fetch available numbers: ' + err.message, 500);
       }
     }
@@ -129,19 +188,30 @@ export default async (event: any, context: any) => {
 
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Only admin can purchase numbers
+      if (user.role !== 'ADMIN') {
+        return errorResponse('Only admins can purchase numbers', 403);
+      }
+
+      const org = await db.collection('organizations').findOne({ adminId: userId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
         // Purchase the phone number
         const incomingPhoneNumber = await client.incomingPhoneNumbers.create({
           phoneNumber: phoneNumber,
-          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/sms`,
+          smsUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages?webhook=sms`,
           smsMethod: 'POST',
-          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/api/call`,
+          voiceUrl: `${process.env.SITE_URL || 'http://localhost:3000'}/.netlify/functions/messages?webhook=voice`,
           voiceMethod: 'POST',
         });
 
@@ -151,6 +221,7 @@ export default async (event: any, context: any) => {
           phoneNumber: incomingPhoneNumber.phoneNumber,
           friendlyName: incomingPhoneNumber.friendlyName,
           adminId: userId,
+          organizationId: user.organizationId,
           status: 'active',
           purchasedAt: new Date(),
           assignedToMemberId: null,
@@ -171,12 +242,20 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('usage')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get admin's organization
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
 
         // Fetch usage records
         const usageRecords = await client.usage.records.list({ limit: 50 });
@@ -202,9 +281,17 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('connected')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get organization - admin's org or their admin's org
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
       return successResponse({
-        connected: !!(user?.twilioAccountSid && user?.twilioAuthToken),
-        accountSid: user?.twilioAccountSid || null,
+        connected: !!(org?.twilioAccountSid && org?.twilioAuthToken),
+        accountSid: org?.twilioAccountSid || null,
       });
     }
 

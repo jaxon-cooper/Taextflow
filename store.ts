@@ -1,4 +1,3 @@
-
 import { User, Role, TwilioNumber, Contact, Message, Transaction } from './types';
 
 // Initial Mock Data
@@ -19,6 +18,7 @@ export class MockStore {
   messages: Message[] = [];
   transactions: Transaction[] = [];
   currentUser: User | null = null;
+  twilioCredentials: any = null;
   private listeners: (() => void)[] = [];
 
   constructor() {
@@ -30,6 +30,7 @@ export class MockStore {
         name: 'Demo Admin',
         email: 'admin@textflow.com',
         role: Role.ADMIN,
+        organizationId: `org_${MOCK_ADMIN_ID}`,
         walletBalance: 50.00,
         password: 'password',
         avatar: 'https://ui-avatars.com/api/?name=Demo+Admin&background=14b8a6&color=fff'
@@ -89,11 +90,13 @@ export class MockStore {
   }
 
   signup(name: string, email: string): User {
+    const orgId = `org_${Date.now()}`;
     const newUser: User = {
       id: `u_${Date.now()}`,
       name,
       email,
       role: Role.ADMIN,
+      organizationId: orgId,
       walletBalance: 15.00, // Sign up bonus
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=14b8a6&color=fff`
     };
@@ -110,11 +113,13 @@ export class MockStore {
 
   // --- Team ---
   createTeamMember(adminId: string, name: string, email: string) {
+    const admin = this.users.find(u => u.id === adminId);
     const newMember: User = {
       id: `m_${Date.now()}`,
       name,
       email,
       role: Role.MEMBER,
+      organizationId: admin?.organizationId || `org_${Date.now()}`,
       adminId,
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=random`
     };
@@ -311,6 +316,40 @@ export class MockStore {
 
   getTransactions() {
     return this.transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  }
+
+  // --- Twilio ---
+  saveTwilioCredentials(sid: string, token: string) {
+    this.twilioCredentials = { sid, token };
+    this.save();
+  }
+
+  getTwilioStatus() {
+    return {
+      connected: !!this.twilioCredentials,
+      accountSid: this.twilioCredentials?.sid || null
+    };
+  }
+
+  getTwilioAccount() {
+    if (!this.twilioCredentials) {
+      return {
+        accountSid: null,
+        accountName: null,
+        balance: 0,
+        currency: 'USD',
+        connected: false,
+        status: 'unconnected'
+      };
+    }
+    return {
+      accountSid: this.twilioCredentials.sid,
+      accountName: 'Mock Twilio Account',
+      balance: 100.00,
+      currency: 'USD',
+      connected: true,
+      status: 'active'
+    };
   }
 }
 

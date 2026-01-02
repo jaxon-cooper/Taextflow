@@ -15,7 +15,7 @@ export default async (event: any, context: any) => {
     // Login
     if (event.httpMethod === 'POST' && body.action === 'login') {
       const user = await db.collection('users').findOne({ email: body.email });
-      
+
       if (!user) {
         return errorResponse('User not found', 404);
       }
@@ -26,6 +26,8 @@ export default async (event: any, context: any) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        organizationId: user.organizationId,
+        adminId: user.adminId,
         avatar: user.avatar,
         walletBalance: user.walletBalance || 0,
         token
@@ -40,11 +42,20 @@ export default async (event: any, context: any) => {
         return errorResponse('Email already registered', 400);
       }
 
+      // Create organization for admin
+      const organizationResult = await db.collection('organizations').insertOne({
+        adminId: new (require('mongodb')).ObjectId().toString(),
+        name: `${body.name}'s Organization`,
+        createdAt: new Date(),
+        twilioConnectedAt: null
+      });
+
       const newUser = {
         name: body.name,
         email: body.email,
         password: hashPassword(body.password || 'Member123!'),
         role: 'ADMIN',
+        organizationId: organizationResult.insertedId.toString(),
         walletBalance: 15.00,
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(body.name)}&background=14b8a6&color=fff`,
         createdAt: new Date(),
@@ -52,6 +63,13 @@ export default async (event: any, context: any) => {
       };
 
       const result = await db.collection('users').insertOne(newUser);
+
+      // Update organization with admin ID
+      await db.collection('organizations').updateOne(
+        { _id: organizationResult.insertedId },
+        { $set: { adminId: result.insertedId.toString() } }
+      );
+
       const token = getAuthToken(result.insertedId.toString());
 
       return successResponse({
@@ -59,6 +77,7 @@ export default async (event: any, context: any) => {
         name: newUser.name,
         email: newUser.email,
         role: newUser.role,
+        organizationId: newUser.organizationId,
         avatar: newUser.avatar,
         walletBalance: newUser.walletBalance,
         token
@@ -85,6 +104,8 @@ export default async (event: any, context: any) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        organizationId: user.organizationId,
+        adminId: user.adminId,
         avatar: user.avatar,
         walletBalance: user.walletBalance || 0
       });
