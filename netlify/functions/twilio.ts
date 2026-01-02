@@ -64,16 +64,24 @@ export default async (event: any, context: any) => {
     if (event.httpMethod === 'GET' && event.path?.includes('account')) {
       const user = await db.collection('users').findOne({ _id: new ObjectId(userId) });
 
-      if (!user || !user.twilioAccountSid || !user.twilioAuthToken) {
+      if (!user) {
+        return errorResponse('User not found', 404);
+      }
+
+      // Get organization (admin's org) - either user's own or their admin's
+      const adminId = user.role === 'ADMIN' ? userId : user.adminId;
+      const org = await db.collection('organizations').findOne({ adminId });
+
+      if (!org || !org.twilioAccountSid || !org.twilioAuthToken) {
         return errorResponse('Twilio not connected', 400);
       }
 
       try {
-        const client = twilio(user.twilioAccountSid, user.twilioAuthToken);
-        const account = await client.api.accounts(user.twilioAccountSid).fetch();
+        const client = twilio(org.twilioAccountSid, org.twilioAuthToken);
+        const account = await client.api.accounts(org.twilioAccountSid).fetch();
 
         // Fetch balance information
-        const balance = await client.api.accounts(user.twilioAccountSid).balance.fetch();
+        const balance = await client.api.accounts(org.twilioAccountSid).balance.fetch();
 
         return successResponse({
           accountSid: account.sid,
