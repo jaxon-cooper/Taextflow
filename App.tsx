@@ -82,12 +82,12 @@ const Badge = ({ children, color = 'blue' }: { children?: React.ReactNode, color
 // --- View Components ---
 
 // 1. Landing Page
-const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSignup: (u: User) => void }) => {
+const LandingPage = ({ onLogin, onSignup, onNavigate }: { onLogin: (u: User) => void, onSignup: (u: User) => void, onNavigate: (page: string) => void }) => {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isSignupModalOpen, setIsSignupModalOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-white to-slate-50 font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
+    <div className="min-h-screen bg-white font-sans text-slate-800 selection:bg-brand-100 selection:text-brand-900">
       {/* Navbar */}
       <nav className="flex items-center justify-between px-6 py-4 bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-slate-100">
         <div className="flex items-center gap-2">
@@ -99,8 +99,8 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
           <button className="hover:text-brand-600 transition">Features</button>
           <button className="hover:text-brand-600 transition">Pricing</button>
-          <button onClick={() => alert("Privacy Policy: Your data is encrypted.")} className="hover:text-brand-600 transition">Privacy Policy</button>
-          <button onClick={() => alert("Terms: Standard SaaS terms apply.")} className="hover:text-brand-600 transition">Terms & Conditions</button>
+          <button onClick={() => onNavigate('privacy')} className="hover:text-brand-600 transition">Privacy Policy</button>
+          <button onClick={() => onNavigate('terms')} className="hover:text-brand-600 transition">Terms & Conditions</button>
         </div>
         <div className="flex items-center gap-3">
           <button
@@ -119,7 +119,7 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
       </nav>
 
       {/* Hero Section */}
-      <header className="relative pt-32 pb-40 overflow-hidden">
+      <header className="relative pt-32 pb-20 overflow-hidden bg-gradient-to-b from-white via-slate-50 to-white">
         <div className="container mx-auto px-6 relative z-10 text-center">
           <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-brand-50 border border-brand-100 text-brand-700 font-medium text-sm mb-8 animate-in slide-in-from-bottom-4 duration-700">
             <span className="relative flex h-2 w-2">
@@ -131,12 +131,12 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-slate-900 mb-6 leading-tight max-w-4xl mx-auto">
             Connect with customers <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-blue-600">instantly.</span>
           </h1>
-          <p className="text-lg md:text-xl text-slate-600 mb-12 max-w-2xl mx-auto leading-relaxed">
-            The all-in-one SMS marketing and team management platform. Assign numbers, track conversions, and chat in real-time.
+          <p className="text-lg md:text-xl text-slate-600 mb-12 max-w-3xl mx-auto leading-relaxed">
+            The all-in-one SMS marketing and team management platform. Assign phone numbers to your team, track conversions in real-time, and manage customer conversations across multiple channels without switching tabs.
           </p>
 
           {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto">
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto mb-16">
             <button
               onClick={() => setIsLoginModalOpen(true)}
               className="w-full sm:flex-1 px-8 py-4 bg-white border-2 border-slate-200 text-slate-800 rounded-xl font-bold hover:border-brand-600 hover:bg-slate-50 transition-all duration-200 flex items-center justify-center gap-2"
@@ -154,7 +154,7 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           </div>
 
           {/* Trust Badges */}
-          <div className="mt-16 flex flex-wrap justify-center items-center gap-8 text-sm text-slate-500">
+          <div className="flex flex-wrap justify-center items-center gap-8 text-sm text-slate-500 mb-16">
             <div className="flex items-center gap-2">
               <Shield size={18} className="text-brand-600" />
               <span>Enterprise Security</span>
@@ -170,6 +170,198 @@ const LandingPage = ({ onLogin, onSignup }: { onLogin: (u: User) => void, onSign
           </div>
         </div>
       </header>
+
+      {/* Features Section */}
+      <section className="py-20 bg-slate-50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Powerful Features Built for Teams</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Everything you need to manage customer communications, from SMS to team collaboration, all in one platform.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            {[
+              { icon: MessageSquare, title: "Real-Time Chat", description: "Respond to customer messages instantly with your entire team, no switching between apps." },
+              { icon: Phone, title: "Phone Number Management", description: "Buy and manage multiple phone numbers. Assign them to team members for organized conversations." },
+              { icon: TrendingUp, title: "Conversion Tracking", description: "Track every customer interaction and measure the impact of your SMS campaigns with detailed analytics." },
+              { icon: Users, title: "Team Collaboration", description: "Add unlimited team members and organize conversations by folders for better workflow management." },
+              { icon: BarChart3, title: "Detailed Analytics", description: "Get insights into message performance, response times, and customer engagement metrics." },
+              { icon: Zap, title: "Twilio Integration", description: "Seamlessly integrate with Twilio's global SMS infrastructure for reliable message delivery." },
+            ].map((feature, i) => (
+              <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-100 hover:shadow-md transition-all duration-300">
+                <div className="p-3 bg-brand-50 text-brand-600 rounded-xl w-fit mb-4">
+                  <feature.icon size={28} />
+                </div>
+                <h3 className="text-xl font-bold text-slate-900 mb-2">{feature.title}</h3>
+                <p className="text-slate-600 leading-relaxed">{feature.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works Section */}
+      <section className="py-20 bg-white">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">How TextFlow Works</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Get started in minutes and start managing customer communications like a pro.</p>
+          </div>
+
+          <div className="max-w-4xl mx-auto">
+            {[
+              { step: 1, title: "Create Your Account", description: "Sign up and set up your TextFlow workspace in seconds." },
+              { step: 2, title: "Connect Twilio", description: "Link your Twilio account to get access to phone numbers and SMS capabilities." },
+              { step: 3, title: "Buy Phone Numbers", description: "Browse and purchase phone numbers for your business in any country." },
+              { step: 4, title: "Add Team Members", description: "Invite your team and assign phone numbers to them for better organization." },
+              { step: 5, title: "Start Chatting", description: "Begin managing customer conversations directly from your dashboard in real-time." },
+            ].map((item, i) => (
+              <div key={i} className="flex gap-6 mb-8 last:mb-0">
+                <div className="flex-shrink-0">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-600 text-white font-bold text-lg shadow-lg shadow-brand-500/30">{item.step}</div>
+                </div>
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">{item.title}</h3>
+                  <p className="text-slate-600 leading-relaxed">{item.description}</p>
+                  {i < 4 && <div className="h-12 w-0.5 bg-brand-200 ml-6 mt-6"></div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Benefits Section */}
+      <section className="py-20 bg-gradient-to-r from-brand-50 to-blue-50">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Why Choose TextFlow?</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Built for businesses that want to scale their customer communication without complexity.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            {[
+              { icon: Clock, title: "Fast Setup", description: "Get started in minutes without technical knowledge or complex configurations." },
+              { icon: Globe, title: "Global Reach", description: "Buy phone numbers and send SMS to customers in 180+ countries worldwide." },
+              { icon: Shield, title: "Secure & Compliant", description: "Enterprise-grade encryption and compliance with GDPR, CCPA, and data protection standards." },
+              { icon: TrendingUp, title: "Scale Easily", description: "Handle from dozens to millions of messages daily without infrastructure concerns." },
+              { icon: Bell, title: "Smart Notifications", description: "Get alerted instantly when customers reach out, never miss important messages." },
+              { icon: Users, title: "Team Friendly", description: "Collaborate seamlessly with your team on customer conversations with role-based access." },
+            ].map((benefit, i) => (
+              <div key={i} className="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                <div className="p-3 bg-brand-100 text-brand-600 rounded-lg w-fit mb-4">
+                  <benefit.icon size={28} />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900 mb-2">{benefit.title}</h3>
+                <p className="text-slate-600 leading-relaxed text-sm">{benefit.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Pricing Section */}
+      <section className="py-20 bg-white">
+        <div className="container mx-auto px-6">
+          <div className="text-center mb-16">
+            <h2 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-4">Simple, Transparent Pricing</h2>
+            <p className="text-lg text-slate-600 max-w-2xl mx-auto">Pay only for what you use. No hidden fees. Scale as you grow.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            {[
+              { name: "Starter", price: "$29", features: ["Up to 5 team members", "5 phone numbers", "Basic analytics", "Email support"] },
+              { name: "Professional", price: "$99", features: ["Up to 25 team members", "25 phone numbers", "Advanced analytics", "Priority support", "Custom integrations"], featured: true },
+              { name: "Enterprise", price: "Custom", features: ["Unlimited team members", "Unlimited phone numbers", "Custom analytics", "24/7 phone support", "Dedicated account manager"] },
+            ].map((plan, i) => (
+              <div key={i} className={`relative p-8 rounded-2xl transition-all duration-300 ${plan.featured ? 'bg-gradient-to-b from-brand-600 to-brand-700 text-white shadow-xl scale-105' : 'bg-white border border-slate-200 text-slate-900'}`}>
+                {plan.featured && <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-amber-400 text-amber-900 text-xs font-bold rounded-full">MOST POPULAR</div>}
+                <h3 className="text-2xl font-bold mb-2">{plan.name}</h3>
+                <div className="text-4xl font-extrabold mb-6">{plan.price}<span className="text-lg font-normal opacity-75">/month</span></div>
+                <ul className="space-y-4 mb-8">
+                  {plan.features.map((feature, j) => (
+                    <li key={j} className="flex items-center gap-3">
+                      <Check size={20} className={plan.featured ? 'text-amber-200' : 'text-brand-600'} />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
+                <button className={`w-full py-3 rounded-lg font-bold transition-all duration-200 ${plan.featured ? 'bg-white text-brand-600 hover:bg-amber-50' : 'bg-brand-600 text-white hover:bg-brand-700'}`}>
+                  Get Started
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-gradient-to-r from-slate-900 to-slate-800 text-white">
+        <div className="container mx-auto px-6 text-center">
+          <h2 className="text-3xl md:text-5xl font-extrabold mb-6">Ready to Transform Your Customer Communication?</h2>
+          <p className="text-lg text-slate-300 mb-12 max-w-2xl mx-auto">Join hundreds of businesses using TextFlow to manage their SMS communications more effectively.</p>
+
+          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center max-w-sm mx-auto">
+            <button
+              onClick={() => setIsSignupModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-brand-600 text-white rounded-xl font-bold hover:bg-brand-700 transition-all duration-200 shadow-lg shadow-brand-500/30 flex items-center justify-center gap-2"
+            >
+              <UserIcon size={20} />
+              Start Free Trial
+            </button>
+            <button
+              onClick={() => setIsLoginModalOpen(true)}
+              className="w-full sm:flex-1 px-8 py-4 bg-white/10 border border-white/20 text-white rounded-xl font-bold hover:bg-white/20 transition-all duration-200 flex items-center justify-center gap-2"
+            >
+              <Lock size={20} />
+              Sign In
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-slate-900 text-slate-300 py-12 border-t border-slate-800">
+        <div className="container mx-auto px-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h4 className="text-white font-bold mb-4 flex items-center gap-2">
+                <MessageSquare size={20} className="text-brand-500" />
+                TextFlow
+              </h4>
+              <p className="text-sm">The all-in-one SMS marketing and team management platform.</p>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Product</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button className="hover:text-white transition">Features</button></li>
+                <li><button className="hover:text-white transition">Pricing</button></li>
+                <li><button className="hover:text-white transition">Security</button></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Company</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button className="hover:text-white transition">Blog</button></li>
+                <li><button className="hover:text-white transition">Support</button></li>
+                <li><button className="hover:text-white transition">Careers</button></li>
+              </ul>
+            </div>
+            <div>
+              <h4 className="text-white font-bold mb-4">Legal</h4>
+              <ul className="space-y-2 text-sm">
+                <li><button onClick={() => onNavigate('privacy')} className="hover:text-white transition">Privacy Policy</button></li>
+                <li><button onClick={() => onNavigate('terms')} className="hover:text-white transition">Terms & Conditions</button></li>
+                <li><button className="hover:text-white transition">Cookies</button></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800 pt-8">
+            <p className="text-center text-sm">&copy; 2024 TextFlow. All rights reserved.</p>
+          </div>
+        </div>
+      </footer>
 
       {/* Login Modal */}
       <LoginModal
